@@ -1,0 +1,789 @@
+"""
+SI-unit Schwarzschild Black Hole vs. Earth Physics Engine.
+
+All internal calculations use strict SI units (m, kg, s).
+Display unit conversions (km, mm, % c, multiples of g_earth) happen only
+when formatting summaries or API payloads.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+# Import core SI equations from physics_formulas.py
+from physics_formulas import (
+    C,
+    G,
+    G_EARTH_STD,
+    M_EARTH,
+    M_SUN,
+    R_EARTH,
+    SECONDS_PER_YEAR,
+    apparent_shadow_radius,
+    clock_rate_from_q,
+    clock_rate_from_r,
+    elapsed_proper_time,
+    escape_velocity,
+    gravitational_acceleration,
+    isco_radius,
+    photon_sphere_radius,
+    schwarzschild_radius,
+    tidal_acceleration,
+    weak_light_deflection_rad,
+)
+
+
+@dataclass(frozen=True)
+class BodySummary:
+    name: str
+    mass_kg: float
+    radius_m: float
+    rs_m: float
+    photon_sphere_m: float
+    isco_m: float
+    shadow_radius_m: float
+    surface_g_m_s2: float
+    surface_escape_v_m_s: float
+    surface_clock_rate: float
+
+
+def solar_to_kg(mass_solar: float) -> float:
+    if mass_solar <= 0:
+        raise ValueError("mass_solar must be strictly positive.")
+    return float(mass_solar) * M_SUN
+
+
+# ---------------------------------------------------------------------------
+# Reference Summaries & API Payloads
+# ---------------------------------------------------------------------------
+def earth_reference() -> dict[str, Any]:
+    rs_m = schwarzschild_radius(M_EARTH)
+    v_esc = escape_velocity(M_EARTH, R_EARTH)
+    g_surf = gravitational_acceleration(M_EARTH, R_EARTH)
+    tidal_2m = tidal_acceleration(M_EARTH, R_EARTH, delta_r_m=2.0)
+    rate, q, _ = clock_rate_from_r(M_EARTH, R_EARTH)
+    loss_per_year_s = (1.0 - rate) * SECONDS_PER_YEAR
+    return {
+        "name": "Earth",
+        "mass_kg": M_EARTH,
+        "radius_m": R_EARTH,
+        "radius_km": R_EARTH / 1000.0,
+        "rs_m": rs_m,
+        "rs_mm": rs_m * 1000.0,
+        "surface_g_m_s2": g_surf,
+        "surface_g_std_m_s2": G_EARTH_STD,
+        "surface_g_earth_units": g_surf / G_EARTH_STD,
+        "tidal_2m_m_s2": tidal_2m,
+        "escape_v_m_s": v_esc,
+        "escape_v_km_s": v_esc / 1000.0,
+        "escape_v_pct_c": (v_esc / C) * 100.0,
+        "clock_rate": rate,
+        "clock_60s": 60.0 * rate,
+        "clock_loss_per_year_s": loss_per_year_s,
+        "q_surface": q,
+    }
+
+
+def black_hole_summary(mass_solar: float = 10.0, q: float = 2.0) -> dict[str, Any]:
+    mass_kg = solar_to_kg(mass_solar)
+    rs_m = schwarzschild_radius(mass_kg)
+    r_ph_m = photon_sphere_radius(rs_m)
+    r_isco_m = isco_radius(rs_m)
+    shadow_m = apparent_shadow_radius(rs_m)
+    r_m = q * rs_m
+
+    v_esc_m_s = escape_velocity(mass_kg, r_m)
+    g_m_s2 = gravitational_acceleration(mass_kg, r_m)
+    tidal_2m = tidal_acceleration(mass_kg, r_m, delta_r_m=2.0)
+    rate = clock_rate_from_q(q) if q > 1.0 else 0.0
+
+    return {
+        "name": f"Black Hole ({mass_solar:.1f} M☉)",
+        "mass_solar": float(mass_solar),
+        "mass_kg": mass_kg,
+        "rs_m": rs_m,
+        "rs_km": rs_m / 1000.0,
+        "photon_sphere_km": r_ph_m / 1000.0,
+        "isco_km": r_isco_m / 1000.0,
+        "shadow_km": shadow_m / 1000.0,
+        "q": float(q),
+        "r_m": r_m,
+        "r_km": r_m / 1000.0,
+        "escape_v_m_s": v_esc_m_s,
+        "escape_v_km_s": v_esc_m_s / 1000.0,
+        "escape_v_pct_c": (v_esc_m_s / C) * 100.0,
+        "g_m_s2": g_m_s2,
+        "g_earth_units": g_m_s2 / G_EARTH_STD,
+        "tidal_2m_m_s2": tidal_2m,
+        "tidal_2m_earth_g": tidal_2m / G_EARTH_STD,
+        "clock_rate": rate,
+        "clock_60s": 60.0 * rate,
+    }
+
+
+def evaluate_clock_mode(
+    mass_solar: float,
+    mode: str = "fixed_q",
+    q: float | None = 2.0,
+    r_km: float | None = 100.0,
+    distant_t_s: float = 60.0,
+) -> dict[str, Any]:
+    """
+    Evaluate stationary clock dilation in either 'fixed_q' or 'fixed_r' mode.
+    Returns structured validation errors cleanly when r <= Rs or q <= 1.
+    """
+    mass_kg = solar_to_kg(mass_solar)
+    rs_m = schwarzschild_radius(mass_kg)
+    rs_km = rs_m / 1000.0
+
+    if mode == "fixed_q":
+        if q is None:
+            raise ValueError("Parameter 'q' is required in fixed_q mode.")
+        rate = clock_rate_from_q(float(q))
+        r_m = float(q) * rs_m
+        q_val = float(q)
+    elif mode == "fixed_r":
+        if r_km is None:
+            raise ValueError("Parameter 'r_km' is required in fixed_r mode.")
+        r_m = float(r_km) * 1000.0
+        rate, q_val, _ = clock_rate_from_r(mass_kg, r_m)
+    else:
+        raise ValueError(f"Unsupported mode '{mode}'. Use 'fixed_q' or 'fixed_r'.")
+
+    predicted_s = distant_t_s * rate
+    simulated_s = simulate_clock_integration(rate, total_t_s=distant_t_s, steps=1200)
+    abs_error_s = abs(predicted_s - simulated_s)
+    v_esc = escape_velocity(mass_kg, r_m)
+    g_val = gravitational_acceleration(mass_kg, r_m)
+
+    return {
+        "valid": True,
+        "mode": mode,
+        "mass_solar": float(mass_solar),
+        "rs_km": rs_km,
+        "q": q_val,
+        "r_km": r_m / 1000.0,
+        "clock_rate": rate,
+        "distant_t_s": float(distant_t_s),
+        "predicted_s": predicted_s,
+        "simulated_s": simulated_s,
+        "abs_error_s": abs_error_s,
+        "escape_v_km_s": v_esc / 1000.0,
+        "g_earth_units": g_val / G_EARTH_STD,
+    }
+
+
+def simulate_clock_integration(clock_rate: float, total_t_s: float = 60.0, steps: int = 1200) -> float:
+    """Discrete time-step integration of proper time τ = Σ (dτ/dt) Δt."""
+    dt = total_t_s / steps
+    rates = np.full(steps, clock_rate, dtype=np.float64)
+    return float(np.sum(rates * dt))
+
+
+def clock_dilation_curve(n_samples: int = 200, q_min: float = 1.01, q_max: float = 10.0) -> dict[str, list[float]]:
+    """Generate 200 smooth samples of dτ/dt vs q = r/Rs for Stage 4."""
+    # Dense sampling near horizon (q ~ 1.01..2) + linear across rest for crisp curvature
+    q_vals = np.geomspace(q_min, q_max, n_samples)
+    rates = np.sqrt(1.0 - 1.0 / q_vals)
+    return {
+        "q": [round(float(x), 6) for x in q_vals],
+        "rate": [round(float(y), 6) for y in rates],
+    }
+
+
+def compute_launch_comparison(mass_solar: float, launch_speed_km_s: float, bh_q: float = 2.0) -> dict[str, Any]:
+    """Compare launching a probe at launch_speed_km_s from Earth, BH at bh_q*Rs, and BH at 1*Rs."""
+    v_launch = max(0.0, float(launch_speed_km_s)) * 1000.0
+    mass_kg = solar_to_kg(mass_solar)
+    rs_m = schwarzschild_radius(mass_kg)
+
+    earth_v_esc = escape_velocity(M_EARTH, R_EARTH)
+    bh_q_v_esc = escape_velocity(mass_kg, bh_q * rs_m)
+    bh_horizon_v_esc = C
+
+    return {
+        "mass_solar": float(mass_solar),
+        "launch_speed_km_s": float(launch_speed_km_s),
+        "launch_speed_pct_c": (v_launch / C) * 100.0,
+        "earth": {
+            "escape_v_km_s": earth_v_esc / 1000.0,
+            "escapes": v_launch >= earth_v_esc,
+            "speed_ratio": v_launch / earth_v_esc,
+        },
+        "bh_outer": {
+            "q": float(bh_q),
+            "r_km": (bh_q * rs_m) / 1000.0,
+            "escape_v_km_s": bh_q_v_esc / 1000.0,
+            "escape_v_pct_c": (bh_q_v_esc / C) * 100.0,
+            "escapes": v_launch >= bh_q_v_esc,
+            "speed_ratio": v_launch / bh_q_v_esc,
+        },
+        "bh_horizon": {
+            "q": 1.0,
+            "r_km": rs_m / 1000.0,
+            "escape_v_km_s": bh_horizon_v_esc / 1000.0,
+            "escape_v_pct_c": 100.0,
+            "escapes": False,  # Even light cannot escape at r = Rs
+            "speed_ratio": min(1.0, v_launch / bh_horizon_v_esc),
+        },
+    }
+
+
+def compute_gravity_tidal_profile(mass_solar: float, q: float, delta_r_m: float = 2.0) -> dict[str, Any]:
+    """Compare gravitational pull and tidal spaghettification stretch at distance q*Rs vs Earth."""
+    mass_kg = solar_to_kg(mass_solar)
+    rs_m = schwarzschild_radius(mass_kg)
+    r_m = float(q) * rs_m
+
+    g_bh = gravitational_acceleration(mass_kg, r_m)
+    tidal_bh = tidal_acceleration(mass_kg, r_m, delta_r_m=delta_r_m)
+    g_earth = gravitational_acceleration(M_EARTH, R_EARTH)
+    tidal_earth = tidal_acceleration(M_EARTH, R_EARTH, delta_r_m=delta_r_m)
+
+    zone = "Stable Orbit Zone (r > 3 Rs)"
+    if q <= 1.5:
+        zone = "Inside Photon Sphere (r ≤ 1.5 Rs) — Extreme Plunge"
+    elif q <= 3.0:
+        zone = "Inside ISCO (r ≤ 3 Rs) — Spaghettification Spiral"
+
+    return {
+        "mass_solar": float(mass_solar),
+        "rs_km": rs_m / 1000.0,
+        "q": float(q),
+        "r_km": r_m / 1000.0,
+        "delta_r_m": float(delta_r_m),
+        "bh_g_m_s2": g_bh,
+        "bh_g_earth_units": g_bh / G_EARTH_STD,
+        "bh_tidal_m_s2": tidal_bh,
+        "bh_tidal_earth_g": tidal_bh / G_EARTH_STD,
+        "earth_g_m_s2": g_earth,
+        "earth_tidal_m_s2": tidal_earth,
+        "tidal_ratio_vs_earth": tidal_bh / tidal_earth,
+        "inside_isco": q < 3.0,
+        "zone": zone,
+    }
+
+
+def trace_schwarzschild_light_rays(
+    impact_params_rs: list[float] | None = None,
+    r_start_rs: float = 11.0,
+    max_steps: int = 900,
+    dphi: float = 0.015,
+) -> list[dict[str, Any]]:
+    """
+    Integrate exact 2D Schwarzschild null geodesics:
+        d²u/dφ² + u = 1.5 * u²    (dimensionless units where R_s = 1, u = R_s / r)
+    using 4th-order Runge-Kutta in NumPy.
+    Rays start from the left (x = -sqrt(r_start^2 - b^2), y = b) moving right (+x).
+    """
+    if impact_params_rs is None:
+        impact_params_rs = [
+            -6.0, -4.5, -3.4, -2.75, -2.62, -2.2, -1.4, -0.6,
+            0.6, 1.4, 2.2, 2.62, 2.75, 3.4, 4.5, 6.0,
+        ]
+
+    b_crit = 1.5 * math.sqrt(3.0)  # ~2.598076 Rs
+    rays: list[dict[str, Any]] = []
+
+    for b_signed in impact_params_rs:
+        sign = 1.0 if b_signed >= 0 else -1.0
+        b = abs(float(b_signed))
+        if b < 1e-4:
+            # Head-on radial ray
+            xs = np.linspace(-r_start_rs, -1.0, 40)
+            pts = [[round(float(x), 4), 0.0] for x in xs]
+            rays.append({
+                "b_rs": float(b_signed),
+                "outcome": "captured",
+                "deflection_deg": 0.0,
+                "weak_deflection_deg": 0.0,
+                "points": pts,
+            })
+            continue
+
+        # Initial polar coordinates at x < 0, y = +b (then mirror y by sign)
+        phi0 = math.pi - math.asin(min(0.999, b / r_start_rs))
+        u = 1.0 / r_start_rs
+        # Exact null-geodesic energy relation: (du/dφ)^2 = 1/b^2 - u^2 (1 - u)
+        # Coming inward from phi near pi toward decreasing phi => du/dphi < 0 so u increases as phi decreases!
+        radicand = max(0.0, (1.0 / (b * b)) - (u * u) * (1.0 - u))
+        du_dphi = -math.sqrt(radicand)
+
+        phi = phi0
+        pts: list[list[float]] = []
+        captured = False
+        near_photon_sphere = abs(b - b_crit) < 0.16
+
+        def deriv(u_val: float, p_val: float) -> tuple[float, float]:
+            return p_val, 1.5 * u_val * u_val - u_val
+
+        # Step decreasing phi (ray approaches from left moving right above the BH)
+        h = -dphi
+        for step in range(max_steps):
+            r_curr = 1.0 / max(u, 1e-9)
+            x = r_curr * math.cos(phi)
+            y = sign * r_curr * math.sin(phi)
+            if step % 2 == 0:
+                pts.append([round(x, 4), round(y, 4)])
+
+            if r_curr <= 1.01:
+                captured = True
+                break
+            if step > 20 and r_curr > r_start_rs * 1.12:
+                break
+
+            k1_u, k1_p = deriv(u, du_dphi)
+            k2_u, k2_p = deriv(u + 0.5 * h * k1_u, du_dphi + 0.5 * h * k1_p)
+            k3_u, k3_p = deriv(u + 0.5 * h * k2_u, du_dphi + 0.5 * h * k2_p)
+            k4_u, k4_p = deriv(u + h * k3_u, du_dphi + h * k3_p)
+
+            u += (h / 6.0) * (k1_u + 2 * k2_u + 2 * k3_u + k4_u)
+            du_dphi += (h / 6.0) * (k1_p + 2 * k2_p + 2 * k3_p + k4_p)
+            phi += h
+
+            if u <= 1e-4:
+                break
+
+        if captured:
+            outcome = "captured"
+            deflection_deg = 0.0
+        else:
+            outcome = "photon_loop" if near_photon_sphere else "deflected"
+            # Compute outgoing direction angle from last two points
+            if len(pts) >= 2:
+                dx = pts[-1][0] - pts[-2][0]
+                dy = pts[-1][1] - pts[-2][1]
+                out_angle = math.degrees(math.atan2(dy, dx))
+                deflection_deg = abs(out_angle)
+            else:
+                deflection_deg = 0.0
+
+        weak_deg = math.degrees(2.0 / b)
+        rays.append({
+            "b_rs": float(b_signed),
+            "outcome": outcome,
+            "deflection_deg": round(deflection_deg, 2),
+            "weak_deflection_deg": round(weak_deg, 2),
+            "points": pts,
+        })
+
+    return rays
+
+
+def build_observation_rows(mass_solar: float = 10.0) -> list[dict[str, Any]]:
+    """
+    Build verified observation rows for CSV export & Pandas report tables:
+      - Standard 60 s clock dilation checkpoints at mass_solar (q = 1.01, 1.5, 2, 3, 5, 10)
+      - Fixed-radius mass comparison rows (5 M☉ vs 10 M☉ at r = 100 km, plus 20 M☉ at q = 2)
+    """
+    rows: list[dict[str, Any]] = []
+
+    def add_row(m_sol: float, q_val: float, note: str) -> None:
+        m_kg = solar_to_kg(m_sol)
+        rs_m = schwarzschild_radius(m_kg)
+        r_m = q_val * rs_m
+        rate = clock_rate_from_q(q_val)
+        pred = 60.0 * rate
+        sim = simulate_clock_integration(rate, total_t_s=60.0, steps=1200)
+        v_esc = escape_velocity(m_kg, r_m)
+        g_val = gravitational_acceleration(m_kg, r_m)
+        tidal_val = tidal_acceleration(m_kg, r_m, delta_r_m=2.0)
+        rows.append({
+            "mass_solar": round(float(m_sol), 2),
+            "rs_km": round(rs_m / 1000.0, 4),
+            "q": round(float(q_val), 4),
+            "r_km": round(r_m / 1000.0, 4),
+            "clock_rate": round(rate, 6),
+            "predicted_s": round(pred, 4),
+            "simulated_s": round(sim, 4),
+            "abs_error_s": round(abs(pred - sim), 10),
+            "escape_v_km_s": round(v_esc / 1000.0, 2),
+            "g_earth_units": float(f"{g_val / G_EARTH_STD:.4e}"),
+            "tidal_2m_earth_g": float(f"{tidal_val / G_EARTH_STD:.4e}"),
+            "note": note,
+        })
+
+    # Standard checkpoints at active mass (default 10 M☉)
+    checkpoints = [
+        (1.01, "Near Event Horizon (1.01 Rs)"),
+        (1.50, "Photon Sphere (1.50 Rs)"),
+        (2.00, "Reference Checkpoint (2.00 Rs)"),
+        (3.00, "ISCO Boundary (3.00 Rs)"),
+        (5.00, "Mid-Field Orbit (5.00 Rs)"),
+        (10.00, "Outer Orbit (10.00 Rs)"),
+    ]
+    for q_val, note in checkpoints:
+        add_row(mass_solar, q_val, note)
+
+    # Fixed-r = 100 km mass comparison (5 M☉ vs 10 M☉)
+    for m_test in (5.0, 10.0):
+        rs_km = schwarzschild_radius(solar_to_kg(m_test)) / 1000.0
+        q_fixed_r = 100.0 / rs_km
+        add_row(m_test, q_fixed_r, f"Fixed r = 100 km Test ({m_test:.0f} M☉)")
+
+    # Mass doubling invariance check at fixed q = 2
+    add_row(20.0, 2.0, "Fixed q = 2.0 Mass Doubling Check (20 M☉)")
+
+    return rows
+
+
+def build_research_catalog() -> dict[str, Any]:
+    """
+    Return verified real-world astrophysical benchmarks (with live SI-computed Rs,
+    Photon Sphere, ISCO, and 2 Rs gravity/tidal values) and peer-reviewed research
+    paper citations with direct DOI / arXiv links.
+    """
+    earth = earth_reference()
+
+    bh_specs = [
+        {
+            "id": "gaia_bh1",
+            "name": "Gaia BH1",
+            "category": "Nearest Dormant Stellar-Mass BH",
+            "mass_solar": 9.62,
+            "mass_display": "9.62 ± 0.18 M☉",
+            "distance": "480 pc (~1,560 ly)",
+            "observed_fact": "Sun-like companion orbits in 185.6 days (e = 0.45); matches our ~10 M☉ default scale.",
+            "paper_short": "El-Badry et al. (2023, MNRAS)",
+            "doi_url": "https://doi.org/10.1093/mnras/stac3140",
+            "arxiv_url": "https://arxiv.org/abs/2209.06833",
+            "sim_action": {"type": "mass", "mass_solar": 9.62, "stage": 1, "label": "Load 9.62 M☉"},
+        },
+        {
+            "id": "cygnus_x1",
+            "name": "Cygnus X-1",
+            "category": "X-Ray Binary Stellar-Mass BH",
+            "mass_solar": 21.2,
+            "mass_display": "21.2 ± 2.2 M☉",
+            "distance": "2.22 kpc (~7,200 ly)",
+            "observed_fact": "VLBA radio parallax revised mass upward to 21.2 M☉ with near-maximal spin.",
+            "paper_short": "Miller-Jones et al. (2021, Science)",
+            "doi_url": "https://doi.org/10.1126/science.abb3363",
+            "arxiv_url": None,
+            "sim_action": {"type": "mass", "mass_solar": 21.2, "stage": 1, "label": "Load 21.2 M☉"},
+        },
+        {
+            "id": "gw150914",
+            "name": "GW150914 Remnant",
+            "category": "LIGO Binary BH Merger",
+            "mass_solar": 62.0,
+            "mass_display": "62 M☉ (36 + 29 M☉)",
+            "distance": "~410 Mpc (~1.3B ly)",
+            "observed_fact": "First direct gravitational wave detection; radiated 3 M☉c² as spacetime ripples.",
+            "paper_short": "Abbott et al. (2016, PRL)",
+            "doi_url": "https://doi.org/10.1103/PhysRevLett.116.061102",
+            "arxiv_url": None,
+            "sim_action": {"type": "mass", "mass_solar": 62.0, "stage": 1, "label": "Load 62 M☉"},
+        },
+        {
+            "id": "sgr_a",
+            "name": "Sagittarius A*",
+            "category": "Milky Way Supermassive BH",
+            "mass_solar": 4.0e6,
+            "mass_display": "4.0 × 10⁶ M☉",
+            "distance": "~8.15 kpc (~26,600 ly)",
+            "observed_fact": "EHT ring 51.8 ± 2.3 μas; star S2 reached 7,650 km/s (2.55% c), proving GR redshift.",
+            "paper_short": "EHT (2022, ApJL) & GRAVITY (2018)",
+            "doi_url": "https://doi.org/10.3847/2041-8213/ac6674",
+            "arxiv_url": "https://arxiv.org/abs/1807.09409",
+            "sim_action": {"type": "stage", "stage": 4, "label": "View Time Dilation"},
+        },
+        {
+            "id": "centaurus_a",
+            "name": "Centaurus A",
+            "category": "Nearest Active Radio-Jet SMBH",
+            "mass_solar": 5.5e7,
+            "mass_display": "5.5 × 10⁷ M☉",
+            "distance": "3.8 Mpc (~12.4M ly)",
+            "observed_fact": "228 GHz EHT imaging resolved edge-brightened relativistic bipolar jet collimation.",
+            "paper_short": "Janssen et al. (2021, Nat. Astron.)",
+            "doi_url": "https://doi.org/10.1038/s41550-021-01417-w",
+            "arxiv_url": None,
+            "sim_action": {"type": "preset3d", "stage": 6, "preset": "centaurus", "label": "Open Centaurus 3D"},
+        },
+        {
+            "id": "m87_star",
+            "name": "M87*",
+            "category": "First Imaged Supermassive BH",
+            "mass_solar": 6.5e9,
+            "mass_display": "(6.5 ± 0.7) × 10⁹ M☉",
+            "distance": "16.8 Mpc (~54.8M ly)",
+            "observed_fact": "First direct black hole shadow (42 ± 3 μas); Rs ≈ 128 AU — wider than Pluto's orbit.",
+            "paper_short": "EHT Collaboration (2019, ApJL)",
+            "doi_url": "https://doi.org/10.3847/2041-8213/ab0ec7",
+            "arxiv_url": None,
+            "sim_action": {"type": "eht", "stage": 5, "label": "Open EHT M87*"},
+        },
+    ]
+
+    benchmarks: list[dict[str, Any]] = [
+        {
+            "id": "earth",
+            "name": "Planet Earth",
+            "category": "Planetary Reference",
+            "mass_display": "5.972 × 10²⁴ kg (1 M⊕)",
+            "distance": "0 km (Home)",
+            "rs_display": f"{earth['rs_mm']:.2f} mm",
+            "rs_km": earth["rs_m"] / 1000.0,
+            "g_2rs_display": "1.00 g (surface)",
+            "tidal_2rs_display": "6.17e-6 m/s²",
+            "observed_fact": "GPS satellites at 20,200 km require +38.6 μs/day relativistic clock correction.",
+            "paper_short": "Ashby (2003, LRR) & Pound–Rebka (1960)",
+            "doi_url": "https://doi.org/10.12942/lrr-2003-1",
+            "arxiv_url": None,
+            "sim_action": None,
+        }
+    ]
+
+    for spec in bh_specs:
+        summary = black_hole_summary(mass_solar=spec["mass_solar"], q=2.0)
+        rs_km = summary["rs_km"]
+        if rs_km >= 1e9:
+            rs_disp = f"{rs_km / 1e9:.2f}B km ({rs_km / 1.495978707e8:.0f} AU)"
+        elif rs_km >= 1e6:
+            rs_disp = f"{rs_km / 1e6:.2f}M km"
+        else:
+            rs_disp = f"{rs_km:.2f} km"
+
+        benchmarks.append({
+            "id": spec["id"],
+            "name": spec["name"],
+            "category": spec["category"],
+            "mass_solar": spec["mass_solar"],
+            "mass_display": spec["mass_display"],
+            "distance": spec["distance"],
+            "rs_display": rs_disp,
+            "rs_km": rs_km,
+            "photon_sphere_km": summary["photon_sphere_km"],
+            "isco_km": summary["isco_km"],
+            "g_2rs_earth_units": summary["g_earth_units"],
+            "tidal_2rs_earth_g": summary["tidal_2m_earth_g"],
+            "observed_fact": spec["observed_fact"],
+            "paper_short": spec["paper_short"],
+            "doi_url": spec["doi_url"],
+            "arxiv_url": spec["arxiv_url"],
+            "sim_action": spec["sim_action"],
+        })
+
+    papers = [
+        {
+            "id": "jwst_sgra_2025",
+            "tag": "2025 JWST BREAKTHROUGH · CH. 05 & 06",
+            "title": "Non-stop Variability of Sgr A* using JWST at 2.1 and 4.8 μm: Distinct Faint Flickers and Bright Flares",
+            "authors": "F. Yusef-Zadeh, H. Bushouse, R. G. Arendt, M. Wardle, J. M. Michail & C. J. Chandler",
+            "venue": "The Astrophysical Journal Letters (2025) · NASA / STScI NIRCam",
+            "finding": "48 hours of simultaneous 2.1 μm & 4.8 μm JWST NIRCam monitoring revealed continuous horizon-scale flickering and explosive magnetic reconnection flares (40–90 G fields, 420–720 MeV electrons, 3–40 s multi-wavelength lag).",
+            "links": [
+                {"label": "arXiv:2501.04096 ↗", "url": "https://arxiv.org/abs/2501.04096"},
+                {"label": "DOI: 10.48550/arXiv.2501.04096 ↗", "url": "https://doi.org/10.48550/arXiv.2501.04096"},
+                {"label": "NASA/STScI 2K Artwork ↗", "url": "https://assets.science.nasa.gov/content/dam/science/missions/webb/science/2025/webb-STScI-01JKREFYNJE7MT5SG2H0FBYG75-2K.png"},
+            ],
+        },
+        {
+            "id": "schwarzschild_1916",
+            "tag": "FOUNDATIONAL METRIC · CH. 01–05",
+            "title": "On the Gravitational Field of a Mass Point according to Einstein's Theory",
+            "authors": "K. Schwarzschild",
+            "venue": "Sitzungsberichte der Preussischen Akademie der Wissenschaften (1916)",
+            "finding": "Derived the exact vacuum solution to Einstein's field equations, establishing the Schwarzschild radius Rₛ = 2GM/c² and gravitational time dilation dτ/dt = √(1 − Rₛ/r).",
+            "links": [
+                {"label": "arXiv Translation ↗", "url": "https://arxiv.org/abs/physics/9905030"},
+            ],
+        },
+        {
+            "id": "eht_m87_2019",
+            "tag": "DIRECT IMAGING · CH. 05 & 06",
+            "title": "First M87 Event Horizon Telescope Results. I. The Shadow of the Supermassive Black Hole",
+            "authors": "Event Horizon Telescope Collaboration (K. Akiyama et al.)",
+            "venue": "The Astrophysical Journal Letters, Vol. 875, L1 (2019)",
+            "finding": "Captured the first direct image of a black hole shadow (42 ± 3 μas ring) in galaxy M87 at 16.8 Mpc, measuring M = (6.5 ± 0.7) × 10⁹ M☉ with asymmetric Doppler beaming.",
+            "links": [
+                {"label": "DOI: 10.3847/2041-8213/ab0ec7 ↗", "url": "https://doi.org/10.3847/2041-8213/ab0ec7"},
+            ],
+        },
+        {
+            "id": "eht_sgra_2022",
+            "tag": "MILKY WAY CENTER · CH. 04 & 06",
+            "title": "First Sagittarius A* Event Horizon Telescope Results. I. The Shadow of the Supermassive Black Hole in the Center of the Milky Way",
+            "authors": "Event Horizon Telescope Collaboration (K. Akiyama et al.)",
+            "venue": "The Astrophysical Journal Letters, Vol. 930, L12 (2022)",
+            "finding": "Resolved our own galaxy's central ~4.0 × 10⁶ M☉ black hole with a bright 51.8 ± 2.3 μas emission ring consistent with General Relativity's shadow prediction.",
+            "links": [
+                {"label": "DOI: 10.3847/2041-8213/ac6674 ↗", "url": "https://doi.org/10.3847/2041-8213/ac6674"},
+            ],
+        },
+        {
+            "id": "ligo_gw150914_2016",
+            "tag": "GRAVITATIONAL WAVES · CH. 01 & 02",
+            "title": "Observation of Gravitational Waves from a Binary Black Hole Merger",
+            "authors": "B. P. Abbott et al. (LIGO Scientific & Virgo Collaborations)",
+            "venue": "Physical Review Letters, Vol. 116, 061102 (2016)",
+            "finding": "Directly detected spacetime ripples from a 36 M☉ + 29 M☉ black hole merger forming a 62 M☉ remnant, radiating ~3 M☉c² of pure gravitational-wave energy (>5.1σ).",
+            "links": [
+                {"label": "DOI: 10.1103/PhysRevLett.116.061102 ↗", "url": "https://doi.org/10.1103/PhysRevLett.116.061102"},
+            ],
+        },
+        {
+            "id": "gravity_s2_2018",
+            "tag": "STRONG-FIELD TIME DILATION · CH. 04",
+            "title": "Detection of the gravitational redshift in the orbit of the star S2 near the Galactic centre massive black hole",
+            "authors": "GRAVITY Collaboration (R. Abuter et al.)",
+            "venue": "Astronomy & Astrophysics, Vol. 615, L15 (2018)",
+            "finding": "Tracked star S2 passing ~120 AU (~1,400 Rₛ) from Sagittarius A* at 7,650 km/s (~2.55% c), directly confirming General Relativity's gravitational redshift and ruling out Newtonian gravity.",
+            "links": [
+                {"label": "DOI: 10.1051/0004-6361/201833718 ↗", "url": "https://doi.org/10.1051/0004-6361/201833718"},
+                {"label": "arXiv:1807.09409 ↗", "url": "https://arxiv.org/abs/1807.09409"},
+            ],
+        },
+        {
+            "id": "gaia_bh1_2023",
+            "tag": "NEAREST STELLAR BH · CH. 01 & 03",
+            "title": "A Sun-like star orbiting a black hole",
+            "authors": "K. El-Badry et al.",
+            "venue": "Monthly Notices of the Royal Astronomical Society (MNRAS), Vol. 518, pp. 1057–1085 (2023)",
+            "finding": "Discovered Gaia BH1, a dormant 9.62 ± 0.18 M☉ black hole just ~480 pc (~1,560 ly) away orbited by a 0.93 M☉ Sun-like star — closely matching our default 10 M☉ model.",
+            "links": [
+                {"label": "DOI: 10.1093/mnras/stac3140 ↗", "url": "https://doi.org/10.1093/mnras/stac3140"},
+                {"label": "arXiv:2209.06833 ↗", "url": "https://arxiv.org/abs/2209.06833"},
+            ],
+        },
+        {
+            "id": "cygnus_x1_2021",
+            "tag": "STELLAR-MASS BENCHMARK · CH. 01 & 03",
+            "title": "Cygnus X-1 contains a 21–solar mass black hole—Implications for massive star winds",
+            "authors": "J. C. A. Miller-Jones et al.",
+            "venue": "Science, Vol. 371, Issue 6533, pp. 1046–1049 (2021)",
+            "finding": "Refined Cygnus X-1's distance to 2.22 kpc via VLBA astrometry, proving this famous X-ray binary hosts a 21.2 ± 2.2 M☉ black hole (Rₛ ≈ 62.6 km).",
+            "links": [
+                {"label": "DOI: 10.1126/science.abb3363 ↗", "url": "https://doi.org/10.1126/science.abb3363"},
+            ],
+        },
+        {
+            "id": "centaurus_a_2021",
+            "tag": "RELATIVISTIC POLAR JETS · CH. 05 & 06",
+            "title": "Event Horizon Telescope observations of the jet launching and collimation in Centaurus A",
+            "authors": "M. Janssen et al. (Event Horizon Telescope Collaboration)",
+            "venue": "Nature Astronomy, Vol. 5, pp. 1017–1028 (2021)",
+            "finding": "Imaged the relativistic bipolar jet launching zone of Centaurus A (5.5 × 10⁷ M☉ at 3.8 Mpc) at 228 GHz, revealing magnetically collimated, edge-brightened plasma streams.",
+            "links": [
+                {"label": "DOI: 10.1038/s41550-021-01417-w ↗", "url": "https://doi.org/10.1038/s41550-021-01417-w"},
+            ],
+        },
+        {
+            "id": "ashby_gps_2003",
+            "tag": "EARTH TIME DILATION · CH. 04",
+            "title": "Relativity in the Global Positioning System",
+            "authors": "N. Ashby",
+            "venue": "Living Reviews in Relativity, Vol. 6, Article 1 (2003)",
+            "finding": "Demonstrates Earth's real-world gravitational time dilation: GPS clocks at 20,200 km gain +45.7 μs/day (GR) and lose −7.1 μs/day (SR), requiring a +38.6 μs/day offset to avoid ~11 km/day drift.",
+            "links": [
+                {"label": "DOI: 10.12942/lrr-2003-1 ↗", "url": "https://doi.org/10.12942/lrr-2003-1"},
+            ],
+        },
+        {
+            "id": "pound_rebka_1960",
+            "tag": "LAB PROOF ON EARTH · CH. 04",
+            "title": "Apparent Weight of Photons",
+            "authors": "R. V. Pound & G. A. Rebka Jr.",
+            "venue": "Physical Review Letters, Vol. 4, pp. 337–341 (1960)",
+            "finding": "Measured the gravitational frequency shift of 14.4 keV gamma rays across a 22.5-meter Harvard tower using the Mössbauer effect, confirming Einstein's equivalence principle on Earth.",
+            "links": [
+                {"label": "DOI: 10.1103/PhysRevLett.4.337 ↗", "url": "https://doi.org/10.1103/PhysRevLett.4.337"},
+            ],
+        },
+    ]
+
+    spotlight = {
+        "eyebrow": "2025 NASA JWST BREAKTHROUGH · SAGITTARIUS A*",
+        "title": "Continuous Magnetic Reconnection Flares at the Milky Way's Black Hole",
+        "image_url": "/assets/jwst_sgra_flares_2025.png",
+        "source_image_url": "https://assets.science.nasa.gov/content/dam/science/missions/webb/science/2025/webb-STScI-01JKREFYNJE7MT5SG2H0FBYG75-2K.png",
+        "credit": "Illustration: NASA, ESA, CSA, Ralf Crawford (STScI) · Science: F. Yusef-Zadeh et al. (2025, ApJL)",
+        "summary": (
+            "Over 48 hours of simultaneous 2.1 μm and 4.8 μm NIRCam observations, NASA's James Webb Space Telescope "
+            "discovered that Sagittarius A* never rests — erupting in faint horizon-scale flickers and dazzling "
+            "electric-blue magnetic reconnection flares along its inner accretion disk."
+        ),
+        "metrics": [
+            ["Observing Baseline", "48 hrs · NIRCam 2.1 & 4.8 μm"],
+            ["Magnetic Field Strength", "40 – 90 Gauss"],
+            ["Electron Cutoff Energy", "420 – 720 MeV"],
+            ["Multi-Wavelength Lag", "3 – 40 seconds"],
+        ],
+        "links": [
+            {"label": "arXiv:2501.04096 ↗", "url": "https://arxiv.org/abs/2501.04096"},
+            {"label": "DOI ↗", "url": "https://doi.org/10.48550/arXiv.2501.04096"},
+            {"label": "NASA 2K Original ↗", "url": "https://assets.science.nasa.gov/content/dam/science/missions/webb/science/2025/webb-STScI-01JKREFYNJE7MT5SG2H0FBYG75-2K.png"},
+        ],
+    }
+
+    return {"spotlight": spotlight, "benchmarks": benchmarks, "papers": papers}
+
+
+def run_self_tests() -> None:
+    """Verify every single numerical checkpoint from the project specification."""
+    earth = earth_reference()
+    assert abs(earth["rs_mm"] - 8.87) < 0.01, f"Earth Rs mismatch: {earth['rs_mm']}"
+    assert abs(earth["escape_v_km_s"] - 11.19) < 0.02, f"Earth v_esc mismatch: {earth['escape_v_km_s']}"
+    assert abs(earth["clock_rate"] - 0.9999999993) < 1e-10, f"Earth clock rate mismatch: {earth['clock_rate']}"
+    assert abs(earth["clock_loss_per_year_s"] - 0.022) < 0.005, f"Earth loss/yr mismatch: {earth['clock_loss_per_year_s']}"
+
+    # 10 M☉ Schwarzschild radius & doubling check
+    bh10 = black_hole_summary(10.0, q=2.0)
+    bh20 = black_hole_summary(20.0, q=2.0)
+    assert abs(bh10["rs_km"] - 29.5334) < 0.001, f"10 M☉ Rs mismatch: {bh10['rs_km']}"
+    assert abs(bh20["rs_km"] - 59.0668) < 0.001, f"20 M☉ Rs mismatch: {bh20['rs_km']}"
+    assert abs(bh10["g_earth_units"] / 1e9 - 38.77) < 0.5, f"10 M☉ g at 2 Rs mismatch: {bh10['g_earth_units']}"
+    assert abs(bh10["escape_v_pct_c"] - 70.71) < 0.02, f"2 Rs v_esc %c mismatch: {bh10['escape_v_pct_c']}"
+
+    # Exact 60 s clock checkpoints
+    expected_60s = {
+        1.01: 5.97,
+        2.00: 42.43,
+        3.00: 48.99,
+        5.00: 53.67,
+        10.00: 56.92,
+    }
+    for q_val, exp in expected_60s.items():
+        res = evaluate_clock_mode(10.0, mode="fixed_q", q=q_val, distant_t_s=60.0)
+        assert abs(round(res["predicted_s"], 2) - exp) < 1e-9, (
+            f"Clock checkpoint q={q_val} expected {exp}, got {res['predicted_s']:.4f}"
+        )
+        assert res["abs_error_s"] < 1e-9, f"Integration error too high: {res['abs_error_s']}"
+
+    # Fixed r = 100 km: 5 M☉ faster than 10 M☉
+    r5 = evaluate_clock_mode(5.0, mode="fixed_r", r_km=100.0, distant_t_s=60.0)
+    r10 = evaluate_clock_mode(10.0, mode="fixed_r", r_km=100.0, distant_t_s=60.0)
+    assert r5["predicted_s"] > r10["predicted_s"], "Fixed r=100km: 5 M☉ clock must tick faster than 10 M☉!"
+
+    # Validation must reject r <= Rs
+    for bad_q in (1.0, 0.5, 0.0):
+        try:
+            clock_rate_from_q(bad_q)
+            raise AssertionError(f"Should have rejected q={bad_q}")
+        except ValueError:
+            pass
+
+    try:
+        evaluate_clock_mode(10.0, mode="fixed_r", r_km=25.0)
+        raise AssertionError("Should have rejected r=25 km <= Rs=29.53 km")
+    except ValueError:
+        pass
+
+    # Light ray tracer sanity check
+    rays = trace_schwarzschild_light_rays()
+    assert any(r["outcome"] == "captured" for r in rays), "Expected captured rays inside critical b"
+    assert any(r["outcome"] == "deflected" for r in rays), "Expected deflected rays outside critical b"
+
+    print("ALL PHYSICS SELF-TESTS PASSED!")
+    print(f"  Earth: Rs = {earth['rs_mm']:.2f} mm, v_esc = {earth['escape_v_km_s']:.2f} km/s, rate = {earth['clock_rate']:.10f}x")
+    print(f"  10 M☉ BH: Rs = {bh10['rs_km']:.4f} km, g(2Rs) = {bh10['g_earth_units']/1e9:.2f}B g, v_esc(2Rs) = {bh10['escape_v_pct_c']:.2f}% c")
+    print(f"  Fixed r=100 km: 5 M☉ -> {r5['predicted_s']:.2f} s | 10 M☉ -> {r10['predicted_s']:.2f} s")
+
+
+if __name__ == "__main__":
+    run_self_tests()

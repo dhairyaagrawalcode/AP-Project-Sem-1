@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#140c06"/>
+      <stop offset="65%" stop-color="#05070e"/>
+      <stop offset="100%" stop-color="#020306"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="46%" cy="50%" r="48%">
+      <stop offset="32%" stop-color="#fff7ed" stop-opacity="0.95"/>
+      <stop offset="48%" stop-color="#fbbf24" stop-opacity="0.9"/>
+      <stop offset="72%" stop-color="#ea580c" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disk" x1="8%" y1="50%" x2="92%" y2="50%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#fef3c7" stop-opacity="1"/>
+      <stop offset="48%" stop-color="#fbbf24" stop-opacity="0.95"/>
+      <stop offset="78%" stop-color="#ea580c" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#7c2d12" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep space circular badge -->
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+
+  <!-- Gravitationally lensed upper & lower Einstein halo -->
+  <circle cx="32" cy="32" r="24" fill="url(#halo)"/>
+
+  <!-- Back tilted accretion disk -->
+  <ellipse cx="32" cy="32" rx="28" ry="6.2" transform="rotate(-10 32 32)" fill="url(#disk)"/>
+
+  <!-- Pitch-black Event Horizon shadow -->
+  <circle cx="32" cy="32" r="11.5" fill="#000000"/>
+
+  <!-- Incandescent photon ring -->
+  <circle cx="32" cy="32" r="12" fill="none" stroke="#fde68a" stroke-width="1.35" stroke-opacity="0.95"/>
+
+  <!-- Foreground relativistic disk arc passing in front of shadow -->
+  <path d="M 6 36.5 Q 32 42 58 27.5" fill="none" stroke="url(#disk)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M 10 35.8 Q 32 40.5 54 28.2" fill="none" stroke="#fffbeb" stroke-width="1.2" stroke-opacity="0.85" stroke-linecap="round"/>
+</svg>

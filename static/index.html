@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVENT HORIZON — Earth vs. Black Hole</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="page-entering welcome-active">
+  <!-- Full-Bleed Dual-Layer Visual Canvases (Unified WebGL 3D + Transparent 2D Physics HUD) -->
+  <canvas id="gl-canvas" aria-label="Interactive 3D Ray-Marched Black Hole and 3D Earth simulation"></canvas>
+  <canvas id="sim-canvas" aria-label="Earth vs. Black Hole physics overlays and telemetry"></canvas>
+
+  <!-- Unified Page Open & Chapter Transition Veil (compositor-only, non-blocking) -->
+  <div id="stage-flash" class="stage-flash" aria-hidden="true"></div>
+
+  <!-- Start Website Welcome Page (Live 3D Gargantua & Earth Hero Backdrop) -->
+  <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
+    <div class="welcome-topbar">
+      <div class="welcome-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="welcome-brand-name">EVENT HORIZON</span>
+        <span class="welcome-brand-sep" aria-hidden="true">/</span>
+        <span class="welcome-brand-sub mono">OBSERVATORY</span>
+      </div>
+      <div class="welcome-top-right">
+        <span class="welcome-status mono">REAL SI RELATIVITY &middot; 100% OFFLINE</span>
+        <button type="button" id="btn-welcome-top-physics" class="welcome-mini-btn">Physics &amp; Papers</button>
+      </div>
+    </div>
+
+    <div class="welcome-hero">
+      <p class="welcome-eyebrow mono">INTERACTIVE ASTROPHYSICS EXHIBITION &middot; 06 CHAPTERS</p>
+      <h1 id="welcome-title" class="welcome-title">EVENT HORIZON</h1>
+      <p class="welcome-subtitle">Earth vs. a Schwarzschild Black Hole</p>
+      <p class="welcome-deck">
+        Compare Planet Earth against a 10 M&#9737; Black Hole across spatial scale, light-speed escape barriers,
+        tidal spaghettification, gravitational time dilation, and real-time 3D ray-marched spacetime.
+      </p>
+      <div class="welcome-actions">
+        <button type="button" id="btn-welcome-enter" class="welcome-cta-primary">
+          <span>Enter Exhibition</span>
+          <span class="cta-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+        <button type="button" id="btn-welcome-3d" class="welcome-cta-secondary">
+          Explore 3D Gargantua
+        </button>
+        <button type="button" id="btn-welcome-physics" class="welcome-cta-secondary">
+          Physics &amp; Papers
+        </button>
+      </div>
+    </div>
+
+    <div class="welcome-footer">
+      <div class="welcome-metrics" aria-label="Key relativistic benchmarks">
+        <div class="welcome-metric">
+          <span class="mono">EARTH HORIZON R<sub>s</sub></span>
+          <strong class="mono">8.87 mm</strong>
+        </div>
+        <div class="welcome-metric">
+          <span class="mono">10 M&#9737; HORIZON R<sub>s</sub></span>
+          <strong class="mono">29.53 km</strong>
+        </div>
+        <div class="welcome-metric">
+          <span class="mono">HORIZON ESCAPE</span>
+          <strong class="mono">299,792 km/s (c)</strong>
+        </div>
+        <div class="welcome-metric">
+          <span class="mono">SIMULATION ENGINE</span>
+          <strong class="mono">3D GLSL + Python SI</strong>
+        </div>
+      </div>
+
+      <nav class="welcome-chapters" aria-label="Jump directly to a chapter">
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="1"><span class="mono">01</span> Scale</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="2"><span class="mono">02</span> Escape</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="3"><span class="mono">03</span> Gravity</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="4"><span class="mono">04</span> Time</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="5"><span class="mono">05</span> Anatomy</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="6"><span class="mono">06</span> 3D Gargantua</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Solid Pure-Black 3-Column Architectural Top Header -->
+  <header class="topbar" role="banner">
+    <button type="button" id="btn-home" class="brand" aria-label="Return to Welcome Page" title="Return to Welcome Page">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-copy">
+        <h1>EVENT HORIZON</h1>
+        <span>Earth vs. Black Hole</span>
+      </div>
+    </button>
+
+    <nav class="chapter-nav" aria-label="Exhibition chapters">
+      <button type="button" class="chapter-tab active" data-stage="1" aria-current="step">
+        <span class="ch-idx">01</span> Scale
+      </button>
+      <button type="button" class="chapter-tab" data-stage="2">
+        <span class="ch-idx">02</span> Escape
+      </button>
+      <button type="button" class="chapter-tab" data-stage="3">
+        <span class="ch-idx">03</span> Gravity
+      </button>
+      <button type="button" class="chapter-tab" data-stage="4">
+        <span class="ch-idx">04</span> Time
+      </button>
+      <button type="button" class="chapter-tab" data-stage="5">
+        <span class="ch-idx">05</span> Anatomy
+      </button>
+      <button type="button" class="chapter-tab" data-stage="6">
+        <span class="ch-idx">06</span> 3D Gargantua
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" id="btn-prev-stage" class="nav-arrow" aria-label="Previous chapter" title="Previous chapter">&larr;</button>
+      <button type="button" id="btn-next-stage" class="nav-arrow" aria-label="Next chapter" title="Next chapter">&rarr;</button>
+      <button type="button" id="btn-physics-modal" class="top-action top-action-primary" title="Open Full-Screen Physics & Research Dossier">
+        Physics &amp; Papers
+      </button>
+      <button type="button" id="btn-fullscreen" class="nav-arrow" aria-label="Toggle fullscreen" title="Fullscreen">&#x26F6;</button>
+    </div>
+  </header>
+
+  <!-- Centered Editorial Chapter Header (Consistent Position Across ALL 6 Chapters) -->
+  <section id="story-plaque" class="story-plaque" aria-live="polite" tabindex="-1">
+    <p id="story-eyebrow" class="eyebrow mono">CHAPTER 01 / 06 &middot; SPATIAL SCALE</p>
+    <h2 id="story-title">Marble vs. Horizon</h2>
+    <p id="story-subtitle">A 10 M&#9737; Black Hole packs 3,330,000 Earths into a 29.5 km horizon — Earth's own Schwarzschild radius is just 8.87 mm.</p>
+  </section>
+
+  <!-- Interactive Close-Up Inspection Card (Clean Data Only — Controls Live in Bottom Bar) -->
+  <aside id="inspect-panel" class="inspect-panel collapsed" inert aria-label="3D Body Close-Up Inspection">
+    <div class="inspect-head">
+      <div>
+        <p id="inspect-eyebrow" class="eyebrow mono">3D CLOSE-UP &middot; DRAG TO ROTATE</p>
+        <h3 id="inspect-title">Planet Earth</h3>
+      </div>
+      <button type="button" id="btn-inspect-close" class="ctrl-btn" aria-label="Return to comparison view">&larr; Back</button>
+    </div>
+    <p id="inspect-desc" class="inspect-desc"></p>
+    <div id="inspect-metrics" class="doc-kv-table inspect-kv"></div>
+  </aside>
+
+  <!-- Centered Uniform Bottom Control Dock (Consistent Across ALL 6 Chapters) -->
+  <main class="dock-shell">
+    <!-- Centered Live Camera Telemetry Pill (Stage 6 Only, Sits Neatly Above Bottom Dock) -->
+    <div id="s6-hud" class="s6-telemetry-bar mono" hidden>
+      <span>DRAG 360&deg; &middot; SCROLL ZOOM</span>
+      <span class="s6-sep" aria-hidden="true"></span>
+      <span>DIST <strong id="s6-hud-dist">22.5 R&#x209B; &middot; 665 km</strong></span>
+      <span class="s6-sep" aria-hidden="true"></span>
+      <span>GRAVITY <strong id="s6-hud-g">306M g</strong></span>
+      <span class="s6-sep" aria-hidden="true"></span>
+      <span>ESCAPE <strong id="s6-hud-v">21.1% c</strong></span>
+      <span class="s6-sep" aria-hidden="true"></span>
+      <span>60s CLOCK <strong id="s6-hud-tau">58.65 s</strong></span>
+      <span class="s6-sep" aria-hidden="true"></span>
+      <span id="s6-hud-fps">60 FPS</span>
+    </div>
+
+    <section id="presenter-dock" class="control-strip" aria-label="Chapter controls">
+      <!-- STAGE 1 (Comparison View) -->
+      <div class="strip-stage" data-stage-panel="1" id="s1-bar-compare">
+        <div class="strip-slider">
+          <div class="strip-label">
+            <label for="slider-mass">BLACK HOLE MASS</label>
+            <output id="val-mass" class="mono">10 M&#9737; &middot; 29.53 km</output>
+          </div>
+          <input type="range" id="slider-mass" min="1" max="100" step="0.1" value="10" aria-valuetext="10 solar masses">
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" class="ctrl-btn" data-mass="5">5 M&#9737;</button>
+          <button type="button" class="ctrl-btn active" data-mass="10">10 M&#9737;</button>
+          <button type="button" class="ctrl-btn" data-mass="20">20 M&#9737;</button>
+          <button type="button" class="ctrl-btn" data-mass="50">50 M&#9737;</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <button type="button" id="s1-toggle-rings" class="ctrl-btn active" aria-pressed="true">Rings</button>
+      </div>
+
+      <!-- STAGE 1 — EARTH CLOSE-UP CONTROLS (Zero Black Hole Mass Clutter!) -->
+      <div class="strip-stage" id="s1-bar-earth" hidden>
+        <button type="button" id="s1-earth-back" class="ctrl-btn">&larr; Back to Comparison</button>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <button type="button" id="s1-earth-crush" class="ctrl-btn primary">Crush Earth &rarr; 8.87 mm Horizon</button>
+        <button type="button" id="s1-earth-reset" class="ctrl-btn">Reset Rotation</button>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <button type="button" id="s1-earth-to-bh" class="ctrl-btn">Inspect Black Hole &rarr;</button>
+      </div>
+
+      <!-- STAGE 1 — BLACK HOLE CLOSE-UP CONTROLS -->
+      <div class="strip-stage" id="s1-bar-bh" hidden>
+        <button type="button" id="s1-bh-back" class="ctrl-btn">&larr; Back</button>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-slider compact">
+          <div class="strip-label">
+            <label for="slider-mass-bh">MASS</label>
+            <output id="val-mass-bh" class="mono">10 M&#9737; &middot; 29.53 km</output>
+          </div>
+          <input type="range" id="slider-mass-bh" min="1" max="100" step="0.1" value="10" aria-valuetext="10 solar masses">
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" id="s1-bh-flares" class="ctrl-btn">JWST Flares</button>
+          <button type="button" id="s1-bh-jets" class="ctrl-btn">Polar Jets</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" class="ctrl-btn" data-mass="9.62">Gaia BH1</button>
+          <button type="button" class="ctrl-btn" data-mass="21.2">Cygnus X-1</button>
+          <button type="button" class="ctrl-btn" data-mass="62">GW150914</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <button type="button" id="s1-bh-to-3d" class="ctrl-btn primary">Full 3D (06) &rarr;</button>
+      </div>
+
+      <!-- STAGE 2 -->
+      <div class="strip-stage" data-stage-panel="2" hidden>
+        <div class="strip-slider">
+          <div class="strip-label">
+            <label for="slider-speed">LAUNCH VELOCITY</label>
+            <output id="val-speed" class="mono">11.2 km/s (0.004% c)</output>
+          </div>
+          <input type="range" id="slider-speed" min="0" max="299792" step="100" value="11" aria-valuetext="11.2 kilometers per second">
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" class="ctrl-btn active" data-speed="11.2">11.2 km/s</button>
+          <button type="button" class="ctrl-btn" data-speed="100000">100k km/s</button>
+          <button type="button" class="ctrl-btn" data-speed="212000">212k km/s</button>
+          <button type="button" class="ctrl-btn" data-speed="299792">Light c</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" id="s2-launch" class="ctrl-btn primary">Launch</button>
+          <button type="button" id="s2-reset" class="ctrl-btn">Reset</button>
+        </div>
+      </div>
+
+      <!-- STAGE 3 -->
+      <div class="strip-stage" data-stage-panel="3" hidden>
+        <div class="strip-slider">
+          <div class="strip-label">
+            <label for="slider-s3-q">ORBITAL RADIUS</label>
+            <output id="val-s3-q" class="mono">4.00 R&#x209B;</output>
+          </div>
+          <input type="range" id="slider-s3-q" min="1.05" max="10" step="0.05" value="4.0" aria-valuetext="4.0 Schwarzschild radii">
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" class="ctrl-btn" data-s3-q="6.0">6 R&#x209B;</button>
+          <button type="button" class="ctrl-btn" data-s3-q="3.0">3 R&#x209B; &middot; ISCO</button>
+          <button type="button" class="ctrl-btn" data-s3-q="2.0">2 R&#x209B;</button>
+          <button type="button" class="ctrl-btn" data-s3-q="1.25">1.25 R&#x209B;</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" id="s3-mode-drop" class="ctrl-btn primary">Drop &amp; Stretch</button>
+          <button type="button" id="s3-mode-orbit" class="ctrl-btn">Orbit</button>
+          <button type="button" id="s3-reset" class="ctrl-btn">Reset</button>
+        </div>
+      </div>
+
+      <!-- STAGE 4 -->
+      <div class="strip-stage strip-stage-clocks" data-stage-panel="4" hidden>
+        <div class="strip-row">
+          <div class="mode-switch" role="group" aria-label="Clock positioning mode">
+            <button type="button" id="s4-mode-q" class="mode-btn active" aria-pressed="true">Fixed q</button>
+            <button type="button" id="s4-mode-r" class="mode-btn" aria-pressed="false">Fixed r (km)</button>
+          </div>
+
+          <div id="s4-panel-q" class="s4-inline">
+            <div class="strip-slider compact">
+              <div class="strip-label">
+                <label for="slider-s4-q">RATIO q</label>
+                <output id="val-s4-q" class="mono">2.00 R&#x209B;</output>
+              </div>
+              <input type="range" id="slider-s4-q" min="1.01" max="10" step="0.01" value="2.0" aria-valuetext="q equals 2.0">
+            </div>
+            <div class="strip-group">
+              <button type="button" class="ctrl-btn" data-s4-q="1.01">1.01</button>
+              <button type="button" class="ctrl-btn active" data-s4-q="2.0">2.0</button>
+              <button type="button" class="ctrl-btn" data-s4-q="3.0">3.0</button>
+              <button type="button" class="ctrl-btn" data-s4-q="5.0">5.0</button>
+              <button type="button" class="ctrl-btn" data-s4-q="10.0">10</button>
+            </div>
+          </div>
+
+          <div id="s4-panel-r" class="s4-inline" hidden>
+            <div class="radius-input">
+              <label for="input-s4-r" class="sr-only">Physical radius in km</label>
+              <span>r</span>
+              <input type="number" id="input-s4-r" min="1" max="5000" step="1" value="100">
+              <span>km</span>
+            </div>
+            <div class="strip-group">
+              <button type="button" class="ctrl-btn" id="s4-fixedr-5">5 M&#9737; @ 100 km</button>
+              <button type="button" class="ctrl-btn" id="s4-fixedr-10">10 M&#9737; @ 100 km</button>
+              <button type="button" class="ctrl-btn danger" id="s4-test-invalid">Test r &le; R&#x209B;</button>
+            </div>
+          </div>
+
+          <span class="strip-sep" aria-hidden="true"></span>
+
+          <div class="strip-group">
+            <button type="button" id="s4-run60" class="ctrl-btn primary">Run 60 s</button>
+            <button type="button" id="s4-playpause" class="ctrl-btn">Pause</button>
+            <button type="button" id="s4-reset" class="ctrl-btn">Reset</button>
+          </div>
+        </div>
+        <div id="s4-error-banner" class="error-banner" role="alert" hidden></div>
+      </div>
+
+      <!-- STAGE 5 -->
+      <div class="strip-stage" data-stage-panel="5" hidden>
+        <div class="strip-group">
+          <button type="button" id="s5-btn-disk" class="ctrl-btn active" aria-pressed="true">Accretion Disk</button>
+          <button type="button" id="s5-btn-rays" class="ctrl-btn active" aria-pressed="true">Light Rays</button>
+          <button type="button" id="s5-btn-jets" class="ctrl-btn" aria-pressed="false">Polar Jets</button>
+          <button type="button" id="s5-btn-labels" class="ctrl-btn active" aria-pressed="true">Annotations</button>
+          <button type="button" id="s5-btn-eht" class="ctrl-btn" aria-pressed="false">NASA EHT M87*</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" id="s5-fire-rays" class="ctrl-btn primary">Fire Photons</button>
+          <button type="button" id="s5-toggle-spin" class="ctrl-btn">Pause</button>
+        </div>
+      </div>
+
+      <!-- STAGE 6 — Uniform Single-Row 3D Controls -->
+      <div class="strip-stage" data-stage-panel="6" hidden>
+        <div class="strip-group">
+          <button type="button" class="ctrl-btn active" data-cam="gargantua">Gargantua</button>
+          <button type="button" class="ctrl-btn" data-cam="jwst">JWST Sgr A*</button>
+          <button type="button" class="ctrl-btn" data-cam="centaurus">Centaurus 3D</button>
+          <button type="button" class="ctrl-btn" data-cam="dive">Dive</button>
+          <button type="button" class="ctrl-btn" data-cam="top">Top</button>
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-slider compact">
+          <div class="strip-label">
+            <label for="slider-s6-zoom">DISTANCE</label>
+            <output id="val-s6-zoom" class="mono">22.5 R&#x209B;</output>
+          </div>
+          <input type="range" id="slider-s6-zoom" min="4.8" max="54" step="0.2" value="22.5" aria-valuetext="22.5 Schwarzschild radii">
+        </div>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <div class="strip-group">
+          <button type="button" id="s6-disk" class="ctrl-btn active" aria-pressed="true">Disk</button>
+          <button type="button" id="s6-flares" class="ctrl-btn" aria-pressed="false">Flares</button>
+          <button type="button" id="s6-jets" class="ctrl-btn" aria-pressed="false">Jets</button>
+          <button type="button" id="s6-eht" class="ctrl-btn" aria-pressed="false">EHT</button>
+          <button type="button" id="s6-orbit" class="ctrl-btn active" aria-pressed="true">Orbit</button>
+          <button type="button" id="s6-mw" class="ctrl-btn active" aria-pressed="true">Galaxy</button>
+          <button type="button" id="s6-ultra" class="ctrl-btn" aria-pressed="false" title="Lock full Retina sharpness and ultra-fine ray marching">Ultra</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-Screen Editorial Dossier (Architectural Rising Sheet Curtain) -->
+  <dialog id="physics-modal" class="physics-dialog" aria-labelledby="physics-modal-title">
+    <div class="doc-curtain-edge" aria-hidden="true"></div>
+    <header class="doc-masthead">
+      <div class="doc-masthead-inner">
+        <div class="doc-brand">
+          <span class="doc-brand-name">EVENT HORIZON</span>
+          <span class="doc-brand-sep" aria-hidden="true">/</span>
+          <span class="doc-brand-sub">SCIENTIFIC DOSSIER</span>
+        </div>
+
+        <nav class="doc-tabs" role="tablist" aria-label="Scientific dossier sections">
+          <button type="button" id="tab-proof" class="doc-tab active" role="tab" aria-selected="true">01 &middot; Physics &amp; Proofs</button>
+          <button type="button" id="tab-research" class="doc-tab" role="tab" aria-selected="false">02 &middot; Research &amp; Papers</button>
+          <button type="button" id="tab-code" class="doc-tab" role="tab" aria-selected="false">03 &middot; Python Source</button>
+        </nav>
+
+        <button type="button" id="btn-doc-close" class="doc-close-btn" aria-label="Return to simulation">&larr; Back</button>
+      </div>
+    </header>
+
+    <div class="doc-scroll" id="doc-scroll" tabindex="-1">
+      <!-- TAB 1: Long-Form Editorial Physics & Proofs (Black Canvas + Crisp White Math Callouts) -->
+      <article id="panel-proof" class="doc-article">
+        <div class="doc-band doc-band-dark">
+          <div class="doc-band-inner">
+            <header class="doc-hero">
+              <p class="doc-kicker mono">RELATIVISTIC ASTROPHYSICS &middot; STRICT SI DERIVATION</p>
+              <h1 id="physics-modal-title" class="doc-title">Earth vs. a Schwarzschild Black Hole: Mathematical Proofs &amp; Governing Equations</h1>
+              <p class="doc-deck">Every number displayed in this simulation is computed offline in strict SI units using exact General Relativity metrics, Newton&ndash;Einstein tidal differentials, and fourth-order Runge&ndash;Kutta null geodesics.</p>
+              <div class="doc-meta-strip mono">
+                <span>ACTIVE MODEL: <strong id="proof-active-mass">10 M&#9737;</strong></span>
+                <span>CONSTANTS: G = 6.6743&times;10<sup>&minus;11</sup> &middot; c = 299,792,458 m/s</span>
+                <span>MODULE: physics_formulas.py</span>
+              </div>
+            </header>
+
+            <section class="doc-section">
+              <div class="doc-section-label mono">SECTION 01 &middot; EVENT HORIZON SCALE</div>
+              <h2 class="doc-h2">Schwarzschild Radius</h2>
+              <p class="doc-lead">The Schwarzschild radius defines the spherical boundary at which escape velocity reaches the speed of light. It scales strictly linearly with mass — compressing Earth to a black hole would shrink it to an 8.87 mm marble.</p>
+              <div class="doc-equation-white" aria-label="R sub s equals 2 G M divided by c squared">
+                <span class="math-expr">
+                  <span class="math-sym"><var>R</var><sub>s</sub></span>
+                  <span class="math-op">=</span>
+                  <span class="math-frac">
+                    <span class="math-num">2<var>G</var><var>M</var></span>
+                    <span class="math-den"><var>c</var><sup>2</sup></span>
+                  </span>
+                </span>
+              </div>
+              <div class="doc-kv-table" id="proof-rs"></div>
+              <p class="doc-footnote">SI constants: G = 6.67430&times;10<sup>&minus;11</sup> m&sup3;kg<sup>&minus;1</sup>s<sup>&minus;2</sup>, c = 299,792,458 m/s, M<sub>&#9737;</sub> = 1.98847&times;10<sup>30</sup> kg.</p>
+            </section>
+
+            <section class="doc-section">
+              <div class="doc-section-label mono">SECTION 02 &middot; GRAVITY &amp; SPAGHETTIFICATION</div>
+              <h2 class="doc-h2">Gravitational Pull &amp; Radial Tidal Shear</h2>
+              <p class="doc-lead">While gravitational acceleration falls as 1/r&sup2;, the tidal stretching differential across a 2-meter body scales as 1/r&sup3;. Crossing inside the Innermost Stable Circular Orbit (ISCO, 3 R<sub>s</sub>) subjects matter to violent radial spaghettification.</p>
+              <div class="doc-equation-white" aria-label="g equals G M over r squared, and delta a equals 2 G M over r cubed times delta r">
+                <span class="math-expr">
+                  <span class="math-sym"><var>g</var>(<var>r</var>)</span>
+                  <span class="math-op">=</span>
+                  <span class="math-frac">
+                    <span class="math-num"><var>G</var><var>M</var></span>
+                    <span class="math-den"><var>r</var><sup>2</sup></span>
+                  </span>
+                  <span class="math-sep-bar" aria-hidden="true"></span>
+                  <span class="math-sym">&Delta;<var>a</var></span>
+                  <span class="math-op">=</span>
+                  <span class="math-frac">
+                    <span class="math-num">2<var>G</var><var>M</var></span>
+                    <span class="math-den"><var>r</var><sup>3</sup></span>
+                  </span>
+                  <span class="math-sym">&thinsp;&Delta;<var>r</var></span>
+                </span>
+              </div>
+              <div class="doc-kv-table" id="proof-grav"></div>
+            </section>
+
+            <section class="doc-section">
+              <div class="doc-section-label mono">SECTION 03 &middot; ESCAPE BARRIER</div>
+              <h2 class="doc-h2">Escape Velocity &amp; The Speed-of-Light Horizon</h2>
+              <p class="doc-lead">Expressed as a fraction of the Schwarzschild radius, escape velocity is independent of mass. At 2 R<sub>s</sub> an object already requires 70.71% of light speed; at 1 R<sub>s</sub> even photons cannot escape.</p>
+              <div class="doc-equation-white" aria-label="v escape of r equals square root of 2 G M over r equals c times square root of R sub s over r">
+                <span class="math-expr">
+                  <span class="math-sym"><var>v</var><sub>esc</sub>(<var>r</var>)</span>
+                  <span class="math-op">=</span>
+                  <span class="math-sqrt">
+                    <span class="math-rad">&radic;</span><span class="math-radicand">
+                      <span class="math-frac">
+                        <span class="math-num">2<var>G</var><var>M</var></span>
+                        <span class="math-den"><var>r</var></span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="math-op">=</span>
+                  <span class="math-sym"><var>c</var>&thinsp;</span><span class="math-sqrt">
+                    <span class="math-rad">&radic;</span><span class="math-radicand">
+                      <span class="math-frac">
+                        <span class="math-num"><var>R</var><sub>s</sub></span>
+                        <span class="math-den"><var>r</var></span>
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </div>
+              <div class="doc-kv-table" id="proof-vesc"></div>
+            </section>
+
+            <section class="doc-section doc-section-last">
+              <div class="doc-section-label mono">SECTION 04 &middot; GENERAL RELATIVITY CLOCK COMPARISON</div>
+              <h2 class="doc-h2">Schwarzschild Gravitational Time Dilation</h2>
+              <p class="doc-lead">Every observer feels their own wristwatch tick normally at 1 s/s. The discrepancy appears when comparing a stationary clock deep inside a curved spacetime well against a distant reference clock. Any input with r &le; R<sub>s</sub> is rejected.</p>
+              <div class="doc-equation-white" aria-label="d tau over d t equals square root of 1 minus R sub s over r equals square root of 1 minus 1 over q, where q equals r over R sub s greater than 1">
+                <span class="math-expr">
+                  <span class="math-frac">
+                    <span class="math-num">d<var>&tau;</var></span>
+                    <span class="math-den">d<var>t</var></span>
+                  </span>
+                  <span class="math-op">=</span>
+                  <span class="math-sqrt">
+                    <span class="math-rad">&radic;</span><span class="math-radicand">
+                      1 <span class="math-op">&minus;</span>
+                      <span class="math-frac">
+                        <span class="math-num"><var>R</var><sub>s</sub></span>
+                        <span class="math-den"><var>r</var></span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="math-op">=</span>
+                  <span class="math-sqrt">
+                    <span class="math-rad">&radic;</span><span class="math-radicand">
+                      1 <span class="math-op">&minus;</span>
+                      <span class="math-frac">
+                        <span class="math-num">1</span>
+                        <span class="math-den"><var>q</var></span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="math-cond">,&nbsp;&nbsp; <var>q</var> = <var>r</var> / <var>R</var><sub>s</sub> &gt; 1</span>
+                </span>
+              </div>
+              <div class="doc-two-col">
+                <div class="doc-col">
+                  <h3 class="doc-h3">On Earth's Surface (r = 6,371 km)</h3>
+                  <div class="doc-kv-table" id="proof-time-earth"></div>
+                </div>
+                <div class="doc-col">
+                  <h3 class="doc-h3">Hovering Near Black Hole (<span id="proof-mass-lbl">10 M&#9737;</span>)</h3>
+                  <div class="doc-kv-table" id="proof-time-bh"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </article>
+
+      <!-- TAB 2: Editorial Research Feature, Observational Table (White Header Accent) & Bibliography -->
+      <article id="panel-research" class="doc-article" hidden>
+        <div class="doc-band doc-band-dark">
+          <div class="doc-band-inner doc-band-wide">
+            <header class="doc-hero">
+              <p class="doc-kicker mono">EMPIRICAL ASTROPHYSICS &middot; PRIMARY LITERATURE &amp; OBSERVATIONAL BENCHMARKS</p>
+              <h1 class="doc-title">Observational Evidence &amp; Peer-Reviewed Research Archive</h1>
+              <p class="doc-deck">Verified measurements from NASA's James Webb Space Telescope, the Event Horizon Telescope, LIGO/Virgo, ESO GRAVITY, Gaia, and Earth-based relativity experiments — linked directly to primary DOI and arXiv publications.</p>
+            </header>
+
+            <section id="research-spotlight" class="doc-feature" hidden></section>
+
+            <section class="doc-section">
+              <div class="doc-section-label mono">OBSERVATIONAL CATALOG &middot; LIVE SI ENGINE</div>
+              <h2 class="doc-h2">Real Observed Black Holes vs. Planet Earth</h2>
+              <p class="doc-lead">Every Event Horizon radius, orbital gravity, and tidal differential below is computed directly from published astronomical masses using our SI physics engine. Click any benchmark to load it live into the 3D simulation.</p>
+              <div class="doc-table-wrap">
+                <table class="doc-table" aria-label="Real observed black holes compared to Earth">
+                  <thead>
+                    <tr>
+                      <th class="col-obj">Object</th>
+                      <th class="col-num">Observed Mass</th>
+                      <th class="col-num">Horizon R<sub>s</sub></th>
+                      <th class="col-num">Gravity (2 R<sub>s</sub>)</th>
+                      <th class="col-num">2 m Tidal Shear</th>
+                      <th class="col-act">Source &amp; Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="research-benchmarks">
+                    <tr><td colspan="6" class="doc-muted">Loading real astrophysical catalog...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="doc-section doc-section-last">
+              <div class="doc-section-label mono">PRIMARY BIBLIOGRAPHY &middot; 11 PEER-REVIEWED SOURCES</div>
+              <h2 class="doc-h2">Research Papers &amp; Direct Links</h2>
+              <ol id="research-papers" class="doc-bib-list"></ol>
+            </section>
+          </div>
+        </div>
+      </article>
+
+      <!-- TAB 3: Monochrome Technical Documentation Source View -->
+      <article id="panel-code" class="doc-article" hidden>
+        <div class="doc-band doc-band-dark">
+          <div class="doc-band-inner doc-band-wide">
+            <header class="doc-hero">
+              <p class="doc-kicker mono">REPRODUCIBLE COMPUTATION &middot; PYTHON SI MODULE</p>
+              <h1 class="doc-title">physics_formulas.py</h1>
+              <p class="doc-deck">Standalone, zero-dependency Python equations powering all Schwarzschild radius, escape velocity, tidal shear, and gravitational time dilation calculations in this exhibition.</p>
+            </header>
+
+            <div class="doc-code-bar mono">
+              <span>earth_vs_blackhole_app/physics_formulas.py &middot; Run: <code>.venv/bin/python physics_formulas.py</code></span>
+              <button type="button" id="btn-copy-code" class="doc-btn-outline">Copy Python</button>
+            </div>
+            <pre class="doc-code-viewer" tabindex="0" role="region" aria-label="Python source code of physics_formulas.py"><code id="physics-source-code" class="mono">Loading physics_formulas.py...</code></pre>
+          </div>
+        </div>
+      </article>
+    </div>
+  </dialog>
+
+  <script src="/gargantua3d.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

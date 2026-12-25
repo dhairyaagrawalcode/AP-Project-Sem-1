@@ -1,0 +1,8 @@
+metric,earth,black_hole
+Mass (kg),5.9722e+24,1.9885e+31 (10.0 M_sun)
+Schwarzschild Radius Rs,8.87 mm,29.5334 km
+Reference Radius,6371 km (surface),59.07 km (2.0 Rs)
+Escape Velocity,11.19 km/s (0.0037% c),"211,985.3 km/s (70.71% c at 2 Rs; 100% c at 1 Rs)"
+Gravitational Acceleration g,9.82 m/s^2 (1.00 g),3.804e+11 m/s^2 (38.78 billion g at 2 Rs)
+Tidal Stretch across 2 m,6.166e-06 m/s^2,2.576e+07 m/s^2 (2.63 million g at 2 Rs)
+Clock Rate (dτ/dt),0.9999999993x (~60.00 s per 60 s),0.707107x (42.43 s per 60 s at 2 Rs)

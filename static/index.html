@@ -26,8 +26,8 @@
         <span class="welcome-brand-sub mono">OBSERVATORY</span>
       </div>
       <div class="welcome-top-right">
-        <span class="welcome-status mono">REAL SI RELATIVITY &middot; 100% OFFLINE</span>
-        <button type="button" id="btn-welcome-top-physics" class="welcome-mini-btn">Physics &amp; Papers</button>
+        <span class="welcome-status mono" data-term="si-units">REAL SI RELATIVITY &middot; 100% OFFLINE</span>
+        <button type="button" id="btn-welcome-top-physics" class="welcome-mini-btn" data-term="physics-dossier">Physics &amp; Papers</button>
       </div>
     </div>
 
@@ -44,10 +44,10 @@
           <span>Enter Exhibition</span>
           <span class="cta-arrow" aria-hidden="true">&rarr;</span>
         </button>
-        <button type="button" id="btn-welcome-3d" class="welcome-cta-secondary">
+        <button type="button" id="btn-welcome-3d" class="welcome-cta-secondary" data-term="gargantua">
           Explore 3D Gargantua
         </button>
-        <button type="button" id="btn-welcome-physics" class="welcome-cta-secondary">
+        <button type="button" id="btn-welcome-physics" class="welcome-cta-secondary" data-term="physics-dossier">
           Physics &amp; Papers
         </button>
       </div>
@@ -55,19 +55,19 @@
 
     <div class="welcome-footer">
       <div class="welcome-metrics" aria-label="Key relativistic benchmarks">
-        <div class="welcome-metric">
+        <div class="welcome-metric" data-term="crush-earth" tabindex="0">
           <span class="mono">EARTH HORIZON R<sub>s</sub></span>
           <strong class="mono">8.87 mm</strong>
         </div>
-        <div class="welcome-metric">
+        <div class="welcome-metric" data-term="schwarzschild" tabindex="0">
           <span class="mono">10 M&#9737; HORIZON R<sub>s</sub></span>
           <strong class="mono">29.53 km</strong>
         </div>
-        <div class="welcome-metric">
+        <div class="welcome-metric" data-term="light-speed" tabindex="0">
           <span class="mono">HORIZON ESCAPE</span>
           <strong class="mono">299,792 km/s (c)</strong>
         </div>
-        <div class="welcome-metric">
+        <div class="welcome-metric" data-term="ray-marching" tabindex="0">
           <span class="mono">SIMULATION ENGINE</span>
           <strong class="mono">3D GLSL + Python SI</strong>
         </div>
@@ -118,7 +118,7 @@
     <div class="topbar-actions">
       <button type="button" id="btn-prev-stage" class="nav-arrow" aria-label="Previous chapter" title="Previous chapter">&larr;</button>
       <button type="button" id="btn-next-stage" class="nav-arrow" aria-label="Next chapter" title="Next chapter">&rarr;</button>
-      <button type="button" id="btn-physics-modal" class="top-action top-action-primary" title="Open Full-Screen Physics & Research Dossier">
+      <button type="button" id="btn-physics-modal" class="top-action top-action-primary" data-term="physics-dossier">
         Physics &amp; Papers
       </button>
       <button type="button" id="btn-fullscreen" class="nav-arrow" aria-label="Toggle fullscreen" title="Fullscreen">&#x26F6;</button>
@@ -151,13 +151,13 @@
     <div id="s6-hud" class="s6-telemetry-bar mono" hidden>
       <span>DRAG 360&deg; &middot; SCROLL ZOOM</span>
       <span class="s6-sep" aria-hidden="true"></span>
-      <span>DIST <strong id="s6-hud-dist">22.5 R&#x209B; &middot; 665 km</strong></span>
+      <span class="hud-term" data-term="schwarzschild" tabindex="0">DIST <strong id="s6-hud-dist">22.5 R&#x209B; &middot; 665 km</strong></span>
       <span class="s6-sep" aria-hidden="true"></span>
-      <span>GRAVITY <strong id="s6-hud-g">306M g</strong></span>
+      <span class="hud-term" data-term="gravity-g" tabindex="0">GRAVITY <strong id="s6-hud-g">306M g</strong></span>
       <span class="s6-sep" aria-hidden="true"></span>
-      <span>ESCAPE <strong id="s6-hud-v">21.1% c</strong></span>
+      <span class="hud-term" data-term="escape-velocity" tabindex="0">ESCAPE <strong id="s6-hud-v">21.1% c</strong></span>
       <span class="s6-sep" aria-hidden="true"></span>
-      <span>60s CLOCK <strong id="s6-hud-tau">58.65 s</strong></span>
+      <span class="hud-term" data-term="time-dilation" tabindex="0">60s CLOCK <strong id="s6-hud-tau">58.65 s</strong></span>
       <span class="s6-sep" aria-hidden="true"></span>
       <span id="s6-hud-fps">60 FPS</span>
     </div>
@@ -167,27 +167,27 @@
       <div class="strip-stage" data-stage-panel="1" id="s1-bar-compare">
         <div class="strip-slider">
           <div class="strip-label">
-            <label for="slider-mass">BLACK HOLE MASS</label>
+            <label for="slider-mass" data-term="solar-mass">BLACK HOLE MASS</label>
             <output id="val-mass" class="mono">10 M&#9737; &middot; 29.53 km</output>
           </div>
           <input type="range" id="slider-mass" min="1" max="100" step="0.1" value="10" aria-valuetext="10 solar masses">
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn" data-mass="5">5 M&#9737;</button>
-          <button type="button" class="ctrl-btn active" data-mass="10">10 M&#9737;</button>
-          <button type="button" class="ctrl-btn" data-mass="20">20 M&#9737;</button>
-          <button type="button" class="ctrl-btn" data-mass="50">50 M&#9737;</button>
+          <button type="button" class="ctrl-btn" data-mass="5" data-term="solar-mass">5 M&#9737;</button>
+          <button type="button" class="ctrl-btn active" data-mass="10" data-term="solar-mass">10 M&#9737;</button>
+          <button type="button" class="ctrl-btn" data-mass="20" data-term="solar-mass">20 M&#9737;</button>
+          <button type="button" class="ctrl-btn" data-mass="50" data-term="solar-mass">50 M&#9737;</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
-        <button type="button" id="s1-toggle-rings" class="ctrl-btn active" aria-pressed="true">Rings</button>
+        <button type="button" id="s1-toggle-rings" class="ctrl-btn active" aria-pressed="true" data-term="rings">Rings</button>
       </div>
 
       <!-- STAGE 1 — EARTH CLOSE-UP CONTROLS (Zero Black Hole Mass Clutter!) -->
       <div class="strip-stage" id="s1-bar-earth" hidden>
         <button type="button" id="s1-earth-back" class="ctrl-btn">&larr; Back to Comparison</button>
         <span class="strip-sep" aria-hidden="true"></span>
-        <button type="button" id="s1-earth-crush" class="ctrl-btn primary">Crush Earth &rarr; 8.87 mm Horizon</button>
+        <button type="button" id="s1-earth-crush" class="ctrl-btn primary" data-term="crush-earth">Crush Earth &rarr; 8.87 mm Horizon</button>
         <button type="button" id="s1-earth-reset" class="ctrl-btn">Reset Rotation</button>
         <span class="strip-sep" aria-hidden="true"></span>
         <button type="button" id="s1-earth-to-bh" class="ctrl-btn">Inspect Black Hole &rarr;</button>
@@ -199,21 +199,21 @@
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-slider compact">
           <div class="strip-label">
-            <label for="slider-mass-bh">MASS</label>
+            <label for="slider-mass-bh" data-term="solar-mass">MASS</label>
             <output id="val-mass-bh" class="mono">10 M&#9737; &middot; 29.53 km</output>
           </div>
           <input type="range" id="slider-mass-bh" min="1" max="100" step="0.1" value="10" aria-valuetext="10 solar masses">
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" id="s1-bh-flares" class="ctrl-btn">JWST Flares</button>
-          <button type="button" id="s1-bh-jets" class="ctrl-btn">Polar Jets</button>
+          <button type="button" id="s1-bh-flares" class="ctrl-btn" data-term="jwst-flares">JWST Flares</button>
+          <button type="button" id="s1-bh-jets" class="ctrl-btn" data-term="polar-jets">Polar Jets</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn" data-mass="9.62">Gaia BH1</button>
-          <button type="button" class="ctrl-btn" data-mass="21.2">Cygnus X-1</button>
-          <button type="button" class="ctrl-btn" data-mass="62">GW150914</button>
+          <button type="button" class="ctrl-btn" data-mass="9.62" data-term="gaia-bh1">Gaia BH1</button>
+          <button type="button" class="ctrl-btn" data-mass="21.2" data-term="cygnus-x1">Cygnus X-1</button>
+          <button type="button" class="ctrl-btn" data-mass="62" data-term="gw150914">GW150914</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <button type="button" id="s1-bh-to-3d" class="ctrl-btn primary">Full 3D (06) &rarr;</button>
@@ -223,17 +223,17 @@
       <div class="strip-stage" data-stage-panel="2" hidden>
         <div class="strip-slider">
           <div class="strip-label">
-            <label for="slider-speed">LAUNCH VELOCITY</label>
+            <label for="slider-speed" data-term="escape-velocity">LAUNCH VELOCITY</label>
             <output id="val-speed" class="mono">11.2 km/s (0.004% c)</output>
           </div>
           <input type="range" id="slider-speed" min="0" max="299792" step="100" value="11" aria-valuetext="11.2 kilometers per second">
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn active" data-speed="11.2">11.2 km/s</button>
+          <button type="button" class="ctrl-btn active" data-speed="11.2" data-term="escape-velocity">11.2 km/s</button>
           <button type="button" class="ctrl-btn" data-speed="100000">100k km/s</button>
-          <button type="button" class="ctrl-btn" data-speed="212000">212k km/s</button>
-          <button type="button" class="ctrl-btn" data-speed="299792">Light c</button>
+          <button type="button" class="ctrl-btn" data-speed="212000" data-term="escape-velocity">212k km/s</button>
+          <button type="button" class="ctrl-btn" data-speed="299792" data-term="light-speed">Light c</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
@@ -246,21 +246,21 @@
       <div class="strip-stage" data-stage-panel="3" hidden>
         <div class="strip-slider">
           <div class="strip-label">
-            <label for="slider-s3-q">ORBITAL RADIUS</label>
+            <label for="slider-s3-q" data-term="ratio-q">ORBITAL RADIUS</label>
             <output id="val-s3-q" class="mono">4.00 R&#x209B;</output>
           </div>
           <input type="range" id="slider-s3-q" min="1.05" max="10" step="0.05" value="4.0" aria-valuetext="4.0 Schwarzschild radii">
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn" data-s3-q="6.0">6 R&#x209B;</button>
-          <button type="button" class="ctrl-btn" data-s3-q="3.0">3 R&#x209B; &middot; ISCO</button>
-          <button type="button" class="ctrl-btn" data-s3-q="2.0">2 R&#x209B;</button>
-          <button type="button" class="ctrl-btn" data-s3-q="1.25">1.25 R&#x209B;</button>
+          <button type="button" class="ctrl-btn" data-s3-q="6.0" data-term="schwarzschild">6 R&#x209B;</button>
+          <button type="button" class="ctrl-btn" data-s3-q="3.0" data-term="isco">3 R&#x209B; &middot; ISCO</button>
+          <button type="button" class="ctrl-btn" data-s3-q="2.0" data-term="schwarzschild">2 R&#x209B;</button>
+          <button type="button" class="ctrl-btn" data-s3-q="1.25" data-term="photon-sphere">1.25 R&#x209B;</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" id="s3-mode-drop" class="ctrl-btn primary">Drop &amp; Stretch</button>
+          <button type="button" id="s3-mode-drop" class="ctrl-btn primary" data-term="spaghettification">Drop &amp; Stretch</button>
           <button type="button" id="s3-mode-orbit" class="ctrl-btn">Orbit</button>
           <button type="button" id="s3-reset" class="ctrl-btn">Reset</button>
         </div>
@@ -270,22 +270,22 @@
       <div class="strip-stage strip-stage-clocks" data-stage-panel="4" hidden>
         <div class="strip-row">
           <div class="mode-switch" role="group" aria-label="Clock positioning mode">
-            <button type="button" id="s4-mode-q" class="mode-btn active" aria-pressed="true">Fixed q</button>
-            <button type="button" id="s4-mode-r" class="mode-btn" aria-pressed="false">Fixed r (km)</button>
+            <button type="button" id="s4-mode-q" class="mode-btn active" aria-pressed="true" data-term="ratio-q">Fixed q</button>
+            <button type="button" id="s4-mode-r" class="mode-btn" aria-pressed="false" data-term="fixed-r">Fixed r (km)</button>
           </div>
 
           <div id="s4-panel-q" class="s4-inline">
             <div class="strip-slider compact">
               <div class="strip-label">
-                <label for="slider-s4-q">RATIO q</label>
+                <label for="slider-s4-q" data-term="ratio-q">RATIO q</label>
                 <output id="val-s4-q" class="mono">2.00 R&#x209B;</output>
               </div>
               <input type="range" id="slider-s4-q" min="1.01" max="10" step="0.01" value="2.0" aria-valuetext="q equals 2.0">
             </div>
             <div class="strip-group">
-              <button type="button" class="ctrl-btn" data-s4-q="1.01">1.01</button>
-              <button type="button" class="ctrl-btn active" data-s4-q="2.0">2.0</button>
-              <button type="button" class="ctrl-btn" data-s4-q="3.0">3.0</button>
+              <button type="button" class="ctrl-btn" data-s4-q="1.01" data-term="time-dilation">1.01</button>
+              <button type="button" class="ctrl-btn active" data-s4-q="2.0" data-term="time-dilation">2.0</button>
+              <button type="button" class="ctrl-btn" data-s4-q="3.0" data-term="isco">3.0</button>
               <button type="button" class="ctrl-btn" data-s4-q="5.0">5.0</button>
               <button type="button" class="ctrl-btn" data-s4-q="10.0">10</button>
             </div>
@@ -294,21 +294,21 @@
           <div id="s4-panel-r" class="s4-inline" hidden>
             <div class="radius-input">
               <label for="input-s4-r" class="sr-only">Physical radius in km</label>
-              <span>r</span>
+              <span data-term="fixed-r">r</span>
               <input type="number" id="input-s4-r" min="1" max="5000" step="1" value="100">
               <span>km</span>
             </div>
             <div class="strip-group">
-              <button type="button" class="ctrl-btn" id="s4-fixedr-5">5 M&#9737; @ 100 km</button>
-              <button type="button" class="ctrl-btn" id="s4-fixedr-10">10 M&#9737; @ 100 km</button>
-              <button type="button" class="ctrl-btn danger" id="s4-test-invalid">Test r &le; R&#x209B;</button>
+              <button type="button" class="ctrl-btn" id="s4-fixedr-5" data-term="fixed-r">5 M&#9737; @ 100 km</button>
+              <button type="button" class="ctrl-btn" id="s4-fixedr-10" data-term="fixed-r">10 M&#9737; @ 100 km</button>
+              <button type="button" class="ctrl-btn danger" id="s4-test-invalid" data-term="horizon-guard">Test r &le; R&#x209B;</button>
             </div>
           </div>
 
           <span class="strip-sep" aria-hidden="true"></span>
 
           <div class="strip-group">
-            <button type="button" id="s4-run60" class="ctrl-btn primary">Run 60 s</button>
+            <button type="button" id="s4-run60" class="ctrl-btn primary" data-term="time-dilation">Run 60 s</button>
             <button type="button" id="s4-playpause" class="ctrl-btn">Pause</button>
             <button type="button" id="s4-reset" class="ctrl-btn">Reset</button>
           </div>
@@ -319,15 +319,15 @@
       <!-- STAGE 5 -->
       <div class="strip-stage" data-stage-panel="5" hidden>
         <div class="strip-group">
-          <button type="button" id="s5-btn-disk" class="ctrl-btn active" aria-pressed="true">Accretion Disk</button>
-          <button type="button" id="s5-btn-rays" class="ctrl-btn active" aria-pressed="true">Light Rays</button>
-          <button type="button" id="s5-btn-jets" class="ctrl-btn" aria-pressed="false">Polar Jets</button>
+          <button type="button" id="s5-btn-disk" class="ctrl-btn active" aria-pressed="true" data-term="accretion-disk">Accretion Disk</button>
+          <button type="button" id="s5-btn-rays" class="ctrl-btn active" aria-pressed="true" data-term="rk4">Light Rays</button>
+          <button type="button" id="s5-btn-jets" class="ctrl-btn" aria-pressed="false" data-term="polar-jets">Polar Jets</button>
           <button type="button" id="s5-btn-labels" class="ctrl-btn active" aria-pressed="true">Annotations</button>
-          <button type="button" id="s5-btn-eht" class="ctrl-btn" aria-pressed="false">NASA EHT M87*</button>
+          <button type="button" id="s5-btn-eht" class="ctrl-btn" aria-pressed="false" data-term="eht">NASA EHT M87*</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" id="s5-fire-rays" class="ctrl-btn primary">Fire Photons</button>
+          <button type="button" id="s5-fire-rays" class="ctrl-btn primary" data-term="geodesic">Fire Photons</button>
           <button type="button" id="s5-toggle-spin" class="ctrl-btn">Pause</button>
         </div>
       </div>
@@ -335,29 +335,29 @@
       <!-- STAGE 6 — Uniform Single-Row 3D Controls -->
       <div class="strip-stage" data-stage-panel="6" hidden>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn active" data-cam="gargantua">Gargantua</button>
-          <button type="button" class="ctrl-btn" data-cam="jwst">JWST Sgr A*</button>
-          <button type="button" class="ctrl-btn" data-cam="centaurus">Centaurus 3D</button>
-          <button type="button" class="ctrl-btn" data-cam="dive">Dive</button>
+          <button type="button" class="ctrl-btn active" data-cam="gargantua" data-term="gargantua">Gargantua</button>
+          <button type="button" class="ctrl-btn" data-cam="jwst" data-term="jwst-sgra">JWST Sgr A*</button>
+          <button type="button" class="ctrl-btn" data-cam="centaurus" data-term="centaurus">Centaurus 3D</button>
+          <button type="button" class="ctrl-btn" data-cam="dive" data-term="dive">Dive</button>
           <button type="button" class="ctrl-btn" data-cam="top">Top</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-slider compact">
           <div class="strip-label">
-            <label for="slider-s6-zoom">DISTANCE</label>
+            <label for="slider-s6-zoom" data-term="schwarzschild">DISTANCE</label>
             <output id="val-s6-zoom" class="mono">22.5 R&#x209B;</output>
           </div>
           <input type="range" id="slider-s6-zoom" min="4.8" max="54" step="0.2" value="22.5" aria-valuetext="22.5 Schwarzschild radii">
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" id="s6-disk" class="ctrl-btn active" aria-pressed="true">Disk</button>
-          <button type="button" id="s6-flares" class="ctrl-btn" aria-pressed="false">Flares</button>
-          <button type="button" id="s6-jets" class="ctrl-btn" aria-pressed="false">Jets</button>
-          <button type="button" id="s6-eht" class="ctrl-btn" aria-pressed="false">EHT</button>
+          <button type="button" id="s6-disk" class="ctrl-btn active" aria-pressed="true" data-term="accretion-disk">Disk</button>
+          <button type="button" id="s6-flares" class="ctrl-btn" aria-pressed="false" data-term="jwst-flares">Flares</button>
+          <button type="button" id="s6-jets" class="ctrl-btn" aria-pressed="false" data-term="polar-jets">Jets</button>
+          <button type="button" id="s6-eht" class="ctrl-btn" aria-pressed="false" data-term="eht">EHT</button>
           <button type="button" id="s6-orbit" class="ctrl-btn active" aria-pressed="true">Orbit</button>
           <button type="button" id="s6-mw" class="ctrl-btn active" aria-pressed="true">Galaxy</button>
-          <button type="button" id="s6-ultra" class="ctrl-btn" aria-pressed="false" title="Lock full Retina sharpness and ultra-fine ray marching">Ultra</button>
+          <button type="button" id="s6-ultra" class="ctrl-btn" aria-pressed="false" data-term="ultra">Ultra</button>
         </div>
       </div>
     </section>
@@ -585,6 +585,17 @@
       </article>
     </div>
   </dialog>
+
+  <!-- Top-Layer Hover Glossary Tooltip Box (Floats Above Both Canvas & Dossier Dialog) -->
+  <div id="glossary-tooltip" class="glossary-tip" popover="manual" role="tooltip" hidden>
+    <div class="glossary-tip-head">
+      <span id="glossary-tip-tag" class="glossary-tip-tag mono">ASTROPHYSICS</span>
+      <span id="glossary-tip-hint" class="glossary-tip-hint mono">ESC TO CLOSE</span>
+    </div>
+    <div id="glossary-tip-title" class="glossary-tip-title"></div>
+    <p id="glossary-tip-desc" class="glossary-tip-desc"></p>
+    <div id="glossary-tip-fact" class="glossary-tip-fact mono" hidden></div>
+  </div>
 
   <script src="/gargantua3d.js" defer></script>
   <script src="/app.js" defer></script>

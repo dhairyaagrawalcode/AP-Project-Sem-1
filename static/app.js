@@ -135,6 +135,11 @@
       showRings: true,
       focus: null, // null | "earth" | "bh"
       hover: null, // null | "earth" | "bh"
+      animMass: 10.0,
+      massVel: 0.0,
+      massWave: 1.0,
+      massWaveAmp: 0.0,
+      massWaveDir: 1,
       earthCrushed: false,
       crushShock: 0,
       bhFlares: false,
@@ -255,8 +260,21 @@
   const welcomeScreen = document.getElementById("welcome-screen");
   let lastGlInfo = null;
   let isClosingModal = false;
+  let dossierCovered = false;
+  let dossierCoverTimer = null;
   let currentDocTab = "proof";
   let supportsDisplayTransition;
+
+  // Cached Stage 6 HUD DOM refs (avoid 8x getElementById per frame)
+  const elValS6Zoom = document.getElementById("val-s6-zoom");
+  const elS6HudDist = document.getElementById("s6-hud-dist");
+  const elS6HudG = document.getElementById("s6-hud-g");
+  const elS6HudV = document.getElementById("s6-hud-v");
+  const elS6HudTau = document.getElementById("s6-hud-tau");
+  const elS6HudFps = document.getElementById("s6-hud-fps");
+  const elSliderZoom = document.getElementById("slider-s6-zoom");
+  const elOrbitBtn = document.getElementById("s6-orbit");
+  let lastHudUpdateMs = 0;
 
   function canTransitionDisplay() {
     if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
@@ -316,7 +334,7 @@
 
   function enterExhibition(targetStage = 1) {
     if (!state.welcomeOpen) {
-      if (targetStage && targetStage !== state.stage) setStage(targetStage);
+      if (targetStage && targetStage !== pendingStageTarget) setStage(targetStage);
       return;
     }
     const clamped = Math.max(1, Math.min(6, Number(targetStage) || 1));
@@ -327,28 +345,22 @@
     document.body.classList.add("page-ready");
 
     hideWelcomeScreen();
-    if (showcase3d) showcase3d.triggerWarp(0.85);
-
-    if (clamped !== state.stage) {
-      setStage(clamped, false);
-    } else {
-      if (showcase3d) showcase3d.setActive(clamped === 6);
-      canvas.hidden = clamped === 6;
-      s6Hud.hidden = clamped !== 6;
-      updateStoryHeader();
-      syncAllSliders();
-    }
+    applyStageNow(clamped, true);
   }
 
   function returnToWelcome() {
     if (state.welcomeOpen) return;
+    if (stageSwitchTimer) { clearTimeout(stageSwitchTimer); stageSwitchTimer = null; }
+    if (stageRevealRaf) { cancelAnimationFrame(stageRevealRaf); stageRevealRaf = null; }
+    if (stageFlash) stageFlash.classList.remove("curtain-in", "curtain-out");
     if (state.s1.focus) setStage1Focus(null);
     state.welcomeOpen = true;
     document.body.classList.remove("page-ready");
     document.body.classList.add("welcome-active");
     if (showcase3d) {
-      showcase3d.setActive(false);
-      showcase3d.triggerWarp(-0.65);
+      showcase3d.setActive(false, true);
+      const targets = compute3DTargetsForStage(1, performance.now() / 1000);
+      showcase3d.setComposedTargets(targets, width, height, true);
     }
     s6Hud.hidden = true;
     showWelcomeScreen();
@@ -373,6 +385,19 @@
   let width = window.innerWidth;
   let height = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let cachedPlaqueBottom = 164;
+  let cachedDockH = 58;
+
+  function measureLayoutBounds() {
+    if (storyPlaque) {
+      const b = Math.ceil(storyPlaque.getBoundingClientRect().bottom);
+      if (b > 0) cachedPlaqueBottom = b;
+    }
+    if (presenterDock) {
+      const h = presenterDock.offsetHeight;
+      if (h > 0) cachedDockH = h;
+    }
+  }
 
   function resizeCanvas() {
     width = window.innerWidth;
@@ -382,16 +407,15 @@
     canvas.height = Math.floor(height * dpr);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
+    measureLayoutBounds();
   }
 
   const stageRect = { x: 32, y: 176, w: Math.max(300, width - 64), h: Math.max(280, height - 266) };
   function updateStageRect(dt) {
     const padX = 32;
-    const plaqueBottom = storyPlaque ? Math.ceil(storyPlaque.getBoundingClientRect().bottom) : 164;
     const minTop = 172;
-    const topPad = Math.min(height * 0.27, Math.max(minTop, plaqueBottom + 16));
-    const dockH = presenterDock ? presenterDock.offsetHeight : 58;
-    const bottomPad = dockH + 14;
+    const topPad = Math.min(height * 0.27, Math.max(minTop, cachedPlaqueBottom + 16));
+    const bottomPad = cachedDockH + 14;
 
     const tx = padX;
     const ty = topPad;
@@ -424,12 +448,21 @@
     return { ok: res.ok, status: res.status, data };
   }
 
+  let coreSyncTimer = null;
+  function scheduleSyncCoreState(delayMs = 110) {
+    if (coreSyncTimer) clearTimeout(coreSyncTimer);
+    coreSyncTimer = setTimeout(() => {
+      coreSyncTimer = null;
+      syncCoreState();
+    }, delayMs);
+  }
+
   async function syncCoreState() {
     const activeQ = state.stage === 3 ? state.s3.q : state.stage === 4 && state.s4.valid ? state.s4.q : 2.0;
     try {
       const { ok, data } = await fetchJson(`/api/state?mass_solar=${state.massSolar}&q=${activeQ}`);
       if (ok && data.clock_curve && data.clock_curve.q.length > 0) state.clockCurve = data.clock_curve;
-      updateDossierProofs();
+      if (physicsModal && physicsModal.open) updateDossierProofs();
     } catch (err) {
       console.error("API /api/state error:", err);
     }
@@ -501,13 +534,553 @@
   }
 
   // -------------------------------------------------------------------------
+  // Plain-English Scientific Glossary & Top-Layer Hover Box System
+  // -------------------------------------------------------------------------
+  const GLOSSARY = {
+    schwarzschild: {
+      tag: "EVENT HORIZON",
+      title: "Schwarzschild Radius (Rₛ)",
+      desc: "The critical radius around any non-spinning mass where escape velocity reaches the speed of light. Squeeze any object smaller than its Rₛ and it collapses into a black hole.",
+      fact: "Earth Rₛ = 8.87 mm  ·  Sun = 2.95 km  ·  10 M☉ = 29.53 km",
+    },
+    "event-horizon": {
+      tag: "BLACK HOLE BOUNDARY",
+      title: "Event Horizon (1.0 Rₛ)",
+      desc: "The invisible one-way spherical boundary around a black hole. Once matter, spacecraft, or even a beam of light crosses inside, nothing can ever escape back out.",
+      fact: "Not a solid surface — it is a boundary in curved spacetime.",
+    },
+    "solar-mass": {
+      tag: "ASTRONOMY UNIT",
+      title: "Solar Mass (M☉)",
+      desc: "A standard astronomy unit equal to the mass of our Sun — roughly 333,000 times heavier than Planet Earth. Stellar black holes typically weigh 5 to 100 M☉.",
+      fact: "1 M☉ = 1.988 × 10³⁰ kg  ·  10 M☉ = 3,330,000 Earths",
+    },
+    isco: {
+      tag: "ORBITAL MECHANICS",
+      title: "ISCO (Innermost Stable Circular Orbit)",
+      desc: "The closest safe distance (3.0 Rₛ) where matter can stay in a stable circular orbit around a non-spinning black hole. Cross closer than 3 Rₛ and you inevitably spiral inward.",
+      fact: "At 10 M☉, ISCO sits at 88.6 km from the center.",
+    },
+    "photon-sphere": {
+      tag: "RELATIVISTIC OPTICS",
+      title: "Photon Sphere (1.5 Rₛ)",
+      desc: "A razor-thin shell outside the Event Horizon where gravity is so intense that light rays themselves are bent into unstable circular orbits around the black hole.",
+      fact: "Creates the bright glowing ring outlining the black hole shadow.",
+    },
+    spaghettification: {
+      tag: "TIDAL GRAVITY",
+      title: "Tidal Spaghettification",
+      desc: "Because gravity grows drastically stronger closer to a black hole, the pull on your feet becomes far stronger than on your head — stretching matter into a long, thin plasma stream.",
+      fact: "Tidal stretch scales as 1/r³ — skyrocketing inside 3 Rₛ.",
+    },
+    "tidal-shear": {
+      tag: "TIDAL GRAVITY",
+      title: "Radial Tidal Shear (Δa)",
+      desc: "The difference in gravitational pull between two ends of a body (such as head vs. feet across 2 meters). On Earth it is imperceptible; near a black hole it reaches billions of g.",
+      fact: "Formula: Δa = (2GM / r³) · Δr",
+    },
+    "time-dilation": {
+      tag: "GENERAL RELATIVITY",
+      title: "Gravitational Time Dilation",
+      desc: "Einstein's General Relativity proves that stronger gravity physically slows time. A clock hovering near a black hole genuinely ticks slower than a clock far away on Earth.",
+      fact: "At 2 Rₛ: 60 s on Earth = 42.43 s near the black hole.",
+    },
+    "ratio-q": {
+      tag: "DISTANCE SCALE",
+      title: "Normalized Distance Ratio q (r / Rₛ)",
+      desc: "Measures how far you are from the black hole's center in multiples of its Event Horizon radius. q = 2 means twice the horizon radius; q = 1 is right on the Event Horizon.",
+      fact: "Escape speed & time dilation depend cleanly on q alone.",
+    },
+    "fixed-r": {
+      tag: "PHYSICAL DISTANCE",
+      title: "Fixed Physical Radius r (km)",
+      desc: "Locks your clock at an exact physical distance in kilometers (like 100 km) so you can see how heavier black holes slow time much harder at the same real-world distance.",
+      fact: "At 100 km: 10 M☉ dilates time far more strongly than 5 M☉.",
+    },
+    "horizon-guard": {
+      tag: "RELATIVITY LIMIT",
+      title: "Inside the Horizon (r ≤ Rₛ)",
+      desc: "Tests placing a stationary clock at or inside the Event Horizon. General Relativity forbids hovering motionless there (it would require faster-than-light speed), so the engine blocks it.",
+      fact: "Requires r > Rₛ (q > 1) for any stationary observer.",
+    },
+    "escape-velocity": {
+      tag: "GRAVITY BARRIER",
+      title: "Escape Velocity",
+      desc: "The minimum upward launch speed needed to break completely free from a body's gravitational pull without any further rocket thrust.",
+      fact: "Earth: 11.2 km/s  ·  Black Hole at 2 Rₛ: 211,985 km/s (70.7% c)",
+    },
+    "light-speed": {
+      tag: "COSMIC SPEED LIMIT",
+      title: "Speed of Light (c)",
+      desc: "The fastest speed anything in the universe can travel — 299,792 km per second. Right at a black hole's Event Horizon, escape velocity equals c, trapping even light.",
+      fact: "c = 299,792,458 m/s  (≈ 7.5 trips around Earth every second)",
+    },
+    "accretion-disk": {
+      tag: "PLASMA PHYSICS",
+      title: "Accretion Disk",
+      desc: "A superheated, swirling disk of gas and plasma orbiting a black hole at near-light speeds. Intense friction and magnetic fields heat it to millions of degrees so it glows brilliantly.",
+      fact: "Inner edge begins near the ISCO (~3 Rₛ).",
+    },
+    "doppler-beaming": {
+      tag: "SPECIAL RELATIVITY",
+      title: "Relativistic Doppler Beaming",
+      desc: "Because accretion disk plasma orbits at huge fractions of light speed, the side spinning toward you appears much brighter and bluer, while the side moving away looks dimmer and redder.",
+      fact: "This is why real black hole images look brighter on one side.",
+    },
+    "polar-jets": {
+      tag: "ASTROPHYSICS",
+      title: "Relativistic Polar Jets",
+      desc: "Twin narrow beams of high-energy charged plasma launched from a black hole's north and south magnetic poles at nearly light speed, spanning thousands of light-years.",
+      fact: "Famous real example: active galaxy Centaurus A & M87*.",
+    },
+    "jwst-flares": {
+      tag: "NASA JWST 2025",
+      title: "JWST Magnetic Reconnection Flares",
+      desc: "Bright electric-blue bursts observed by NASA's James Webb Space Telescope around our galaxy's black hole (Sgr A*) when twisted magnetic field lines snap and release sudden energy.",
+      fact: "Discovered in 2.1 & 4.8 μm NIRCam observations (Yusef-Zadeh 2025).",
+    },
+    eht: {
+      tag: "OBSERVATORY",
+      title: "Event Horizon Telescope (EHT) M87*",
+      desc: "A planet-wide network of radio telescopes that captured the first direct image of a black hole's glowing relativistic shadow in galaxy M87 — weighing 6.5 billion Suns.",
+      fact: "First image published in 2019 · Distance: 55 million light-years.",
+    },
+    gargantua: {
+      tag: "3D VISUALIZATION",
+      title: "Gargantua View",
+      desc: "The classic cinematic black hole geometry popularized by physicist Kip Thorne and Interstellar — showing how gravity bends light from the back of the disk over and under the shadow.",
+      fact: "Rendered live pixel-by-pixel via GPU Schwarzschild ray-marching.",
+    },
+    "jwst-sgra": {
+      tag: "MILKY WAY CORE",
+      title: "Sagittarius A* (Sgr A*)",
+      desc: "The supermassive black hole sitting at the very center of our own Milky Way galaxy, weighing 4.3 million Suns and flickering continuously with magnetic flares.",
+      fact: "Distance from Earth: ~26,670 light-years.",
+    },
+    centaurus: {
+      tag: "ACTIVE GALAXY",
+      title: "Centaurus A 3D",
+      desc: "A nearby supermassive black hole (55 million M☉) famous for its towering twin relativistic polar jets and glowing sapphire-and-amber radio lobes.",
+      fact: "Distance from Earth: ~12 million light-years.",
+    },
+    "gaia-bh1": {
+      tag: "REAL BLACK HOLE",
+      title: "Gaia BH1 (9.62 M☉)",
+      desc: "One of the closest known stellar-mass black holes to Earth, discovered by ESA's Gaia space telescope tracking the wobble of its Sun-like companion star.",
+      fact: "Horizon Rₛ = 28.4 km  ·  Distance: ~1,560 light-years.",
+    },
+    "cygnus-x1": {
+      tag: "REAL BLACK HOLE",
+      title: "Cygnus X-1 (21.2 M☉)",
+      desc: "The first widely accepted black hole ever discovered — a powerhouse X-ray source stripping superheated gas from a massive blue supergiant companion star.",
+      fact: "Horizon Rₛ = 62.6 km  ·  Distance: ~7,200 light-years.",
+    },
+    gw150914: {
+      tag: "LIGO DISCOVERY",
+      title: "GW150914 (62 M☉)",
+      desc: "The historic black hole created by the very first gravitational-wave collision ever detected by LIGO in 2015, radiating 3 solar masses of pure spacetime ripples.",
+      fact: "Horizon Rₛ = 183 km  ·  Merged from 36 M☉ + 29 M☉ black holes.",
+    },
+    rk4: {
+      tag: "NUMERICAL PHYSICS",
+      title: "RK4 Photon Geodesics",
+      desc: "Fourth-order Runge–Kutta integration — a high-accuracy math solver that traces exact curved light-ray trajectories bending around a black hole's gravity.",
+      fact: "Computed offline in Python (physics_engine.py).",
+    },
+    geodesic: {
+      tag: "GENERAL RELATIVITY",
+      title: "Null Geodesic (Light Path)",
+      desc: "The straightest possible path a photon can travel through curved spacetime. Because mass warps space itself, starlight bends visibly around massive objects.",
+      fact: "Light grazing 1.5 Rₛ loops around the Photon Sphere.",
+    },
+    "ray-marching": {
+      tag: "3D GRAPHICS",
+      title: "3D Ray-Marching (WebGL GLSL)",
+      desc: "A real-time GPU rendering method that steps virtual light rays pixel-by-pixel through curved Schwarzschild gravity so the starfield and accretion disk bend accurately.",
+      fact: "Runs 100% offline with 4-pass HDR optical bloom.",
+    },
+    rings: {
+      tag: "SCALE OVERLAYS",
+      title: "Reference Boundary Rings",
+      desc: "Toggles dashed scientific markers showing Earth's physical radius alongside the Black Hole's Event Horizon (1 Rₛ), Photon Sphere (1.5 Rₛ), and ISCO (3 Rₛ).",
+      fact: "Helpful for comparing exact relativistic zones visually.",
+    },
+    "crush-earth": {
+      tag: "THOUGHT EXPERIMENT",
+      title: "Crush Earth to 8.87 mm",
+      desc: "Compresses all 5.97 × 10²⁴ kg of Earth inside its own Schwarzschild radius — turning our entire planet into a marble-sized black hole (~17.7 mm across).",
+      fact: "Earth's gravity at its old 6,371 km orbit would stay 1.00 g!",
+    },
+    ultra: {
+      tag: "GRAPHICS QUALITY",
+      title: "Ultra Sharpness Mode",
+      desc: "Locks full 2× Retina pixel resolution and finer GPU ray-marching steps for razor-sharp accretion disk filaments and pinpoint stars.",
+      fact: "Toggle off for automatic adaptive FPS scaling on older laptops.",
+    },
+    "gravity-g": {
+      tag: "ACCELERATION UNIT",
+      title: "Earth Gravity Unit (g)",
+      desc: "1 g equals 9.81 m/s² — the normal downward pull you feel standing on Earth. Near a black hole, gravitational pull multiplies into millions or billions of g.",
+      fact: "At 2 Rₛ of a 10 M☉ black hole: ~38.8 billion g!",
+    },
+    spacetime: {
+      tag: "GENERAL RELATIVITY",
+      title: "Curved Spacetime",
+      desc: "In Einstein's theory, space and time are woven into one flexible 4D fabric. Massive objects curve this fabric — and objects moving through curved spacetime experience gravity.",
+      fact: "Visualized on Page 01 as a 3D Flamm's paraboloid funnel.",
+    },
+    singularity: {
+      tag: "THEORETICAL PHYSICS",
+      title: "Singularity",
+      desc: "The central region inside an Event Horizon where classical General Relativity predicts matter is crushed to infinite density and spacetime curvature diverges.",
+      fact: "Always hidden behind the Event Horizon from outside observers.",
+    },
+    "si-units": {
+      tag: "MEASUREMENT STANDARD",
+      title: "Strict SI Units",
+      desc: "International System of Units (meters, kilograms, seconds). Every radius, escape speed, tidal force, and clock rate here is calculated directly from exact physical constants.",
+      fact: "G = 6.6743×10⁻¹¹  ·  c = 299,792,458 m/s",
+    },
+    dive: {
+      tag: "3D CAMERA PRESET",
+      title: "Horizon Dive View",
+      desc: "Flies the 3D camera close to the inner accretion disk (8.4 Rₛ) so you can experience extreme gravitational lensing and Doppler-boosted plasma up close.",
+      fact: "Scroll or drag anytime to orbit freely at 360°.",
+    },
+    "physics-dossier": {
+      tag: "SCIENTIFIC ARCHIVE",
+      title: "Physics & Papers Dossier",
+      desc: "Opens the full-screen reference sheet with exact SI mathematical proofs, real astronomical black hole benchmarks (JWST, EHT, LIGO, Gaia), and the Python source code.",
+      fact: "Shortcut: press P to open/close, or Esc to close.",
+    },
+  };
+
+  // Ordered longest-first so multi-word phrases always match before shorter sub-terms
+  const GLOSSARY_PATTERNS = [
+    ["Schwarzschild gravitational time dilation", "time-dilation"],
+    ["Gravitational Time Dilation", "time-dilation"],
+    ["gravitational time dilation", "time-dilation"],
+    ["Innermost Stable Circular Orbit", "isco"],
+    ["magnetic reconnection flares", "jwst-flares"],
+    ["Schwarzschild radius", "schwarzschild"],
+    ["Schwarzschild Black Hole", "schwarzschild"],
+    ["Schwarzschild photon", "rk4"],
+    ["Schwarzschild ray-marching", "ray-marching"],
+    ["Doppler beaming", "doppler-beaming"],
+    ["Tidal Spaghettification", "spaghettification"],
+    ["spaghettification", "spaghettification"],
+    ["tidal shear", "tidal-shear"],
+    ["Tidal Shear", "tidal-shear"],
+    ["Photon Sphere", "photon-sphere"],
+    ["photon trajectories", "geodesic"],
+    ["null geodesics", "geodesic"],
+    ["Event Horizon Telescope", "eht"],
+    ["Event Horizon", "event-horizon"],
+    ["Accretion Disk", "accretion-disk"],
+    ["accretion disk", "accretion-disk"],
+    ["polar jets", "polar-jets"],
+    ["Polar Jets", "polar-jets"],
+    ["escape velocity", "escape-velocity"],
+    ["Escape Velocity", "escape-velocity"],
+    ["speed of light", "light-speed"],
+    ["light-speed", "light-speed"],
+    ["ray-marched", "ray-marching"],
+    ["ray-marching", "ray-marching"],
+    ["Runge–Kutta", "rk4"],
+    ["RK4", "rk4"],
+    ["ISCO", "isco"],
+    ["Sagittarius A*", "jwst-sgra"],
+    ["Sgr A*", "jwst-sgra"],
+    ["Centaurus 3D", "centaurus"],
+    ["Gargantua", "gargantua"],
+    ["M87*", "eht"],
+    ["Singularity", "singularity"],
+    ["spacetime", "spacetime"],
+    ["SI units", "si-units"],
+    ["M☉", "solar-mass"],
+    ["Rₛ", "schwarzschild"],
+  ];
+
+  const GLOSSARY_SKIP_TAGS = new Set([
+    "SCRIPT", "STYLE", "CODE", "PRE", "BUTTON", "A", "INPUT", "TEXTAREA", "SELECT", "OPTION", "SVG",
+  ]);
+
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  const GLOSSARY_TERM_MAP = new Map();
+  GLOSSARY_PATTERNS.forEach(([phrase, key]) => {
+    GLOSSARY_TERM_MAP.set(phrase.toLowerCase(), key);
+  });
+  const GLOSSARY_REGEX = new RegExp(
+    GLOSSARY_PATTERNS.map(([phrase]) => {
+      const esc = escapeRegex(phrase);
+      const leadWord = /^[A-Za-z0-9]/.test(phrase) ? "\\b" : "";
+      const trailWord = /[A-Za-z0-9]$/.test(phrase) ? "\\b" : "";
+      return `${leadWord}${esc}${trailWord}`;
+    }).join("|"),
+    "gi"
+  );
+
+  function annotateGlossaryTerms(rootEl) {
+    if (!rootEl) return;
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (GLOSSARY_SKIP_TAGS.has(parent.tagName)) return NodeFilter.FILTER_REJECT;
+        if (parent.closest(".glossary-term, [data-term], .doc-equation-white, .doc-code-viewer, .doc-code-bar")) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    const nodes = [];
+    let cur;
+    while ((cur = walker.nextNode())) nodes.push(cur);
+
+    // Track first match per term inside each block element so text stays clean and readable
+    const seenPerBlock = new WeakMap();
+
+    nodes.forEach((textNode) => {
+      const text = textNode.nodeValue;
+      GLOSSARY_REGEX.lastIndex = 0;
+      if (!GLOSSARY_REGEX.test(text)) return;
+
+      const block = textNode.parentElement.closest("p, h1, h2, h3, li, td, .doc-kv-row, .story-plaque") || textNode.parentElement;
+      let seen = seenPerBlock.get(block);
+      if (!seen) {
+        seen = new Set();
+        seenPerBlock.set(block, seen);
+      }
+
+      GLOSSARY_REGEX.lastIndex = 0;
+      let lastIdx = 0;
+      let replaced = false;
+      const frag = document.createDocumentFragment();
+      let m;
+      while ((m = GLOSSARY_REGEX.exec(text)) !== null) {
+        const matched = m[0];
+        const key = GLOSSARY_TERM_MAP.get(matched.toLowerCase());
+        if (!key || !GLOSSARY[key] || seen.has(key)) continue;
+        seen.add(key);
+
+        if (m.index > lastIdx) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+        }
+        const span = document.createElement("span");
+        span.className = "glossary-term";
+        span.tabIndex = 0;
+        span.dataset.term = key;
+        span.textContent = matched;
+        frag.appendChild(span);
+        lastIdx = m.index + matched.length;
+        replaced = true;
+      }
+      if (replaced) {
+        if (lastIdx < text.length) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+        }
+        textNode.parentNode.replaceChild(frag, textNode);
+      }
+    });
+  }
+
+  let glossaryActiveTrigger = null;
+  let glossaryOpenTimer = null;
+  let glossaryCloseTimer = null;
+  let glossaryTipOpen = false;
+
+  function initGlossaryTooltips() {
+    const tip = document.getElementById("glossary-tooltip");
+    if (!tip) return;
+    const tagEl = document.getElementById("glossary-tip-tag");
+    const titleEl = document.getElementById("glossary-tip-title");
+    const descEl = document.getElementById("glossary-tip-desc");
+    const factEl = document.getElementById("glossary-tip-fact");
+
+    function clearTimers() {
+      if (glossaryOpenTimer) { clearTimeout(glossaryOpenTimer); glossaryOpenTimer = null; }
+      if (glossaryCloseTimer) { clearTimeout(glossaryCloseTimer); glossaryCloseTimer = null; }
+    }
+
+    function positionTooltip(trigger) {
+      const rect = trigger.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const tipRect = tip.getBoundingClientRect();
+      const tipW = tipRect.width || 300;
+      const tipH = tipRect.height || 120;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const gap = 11;
+      const pad = 12;
+
+      const spaceAbove = rect.top;
+      const spaceBelow = vh - rect.bottom;
+      let place = "top";
+      if (spaceAbove < tipH + gap + pad && spaceBelow > spaceAbove) {
+        place = "bottom";
+      } else if (rect.top < 190 && spaceBelow >= tipH + gap + pad) {
+        place = "bottom";
+      }
+
+      const top = place === "top"
+        ? Math.max(pad, rect.top - tipH - gap)
+        : Math.min(vh - tipH - pad, rect.bottom + gap);
+
+      const triggerCenterX = rect.left + rect.width * 0.5;
+      let left = triggerCenterX - tipW * 0.5;
+      left = Math.max(pad, Math.min(vw - tipW - pad, left));
+
+      const arrowX = Math.max(18, Math.min(tipW - 18, triggerCenterX - left));
+      tip.dataset.place = place;
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(top)}px`;
+      tip.style.setProperty("--arrow-x", `${Math.round(arrowX)}px`);
+    }
+
+    function openForTrigger(trigger) {
+      const key = trigger?.dataset?.term;
+      const entry = key ? GLOSSARY[key] : null;
+      if (!entry) return;
+
+      glossaryActiveTrigger = trigger;
+      tagEl.textContent = entry.tag;
+      titleEl.textContent = entry.title;
+      descEl.textContent = entry.desc;
+      if (entry.fact) {
+        factEl.textContent = entry.fact;
+        factEl.hidden = false;
+      } else {
+        factEl.hidden = true;
+      }
+
+      tip.hidden = false;
+      if (typeof tip.showPopover === "function") {
+        try {
+          if (!tip.matches(":popover-open")) tip.showPopover();
+        } catch (_err) {
+          // Fallback to fixed positioning if top-layer popover is unavailable
+        }
+      }
+      positionTooltip(trigger);
+      requestAnimationFrame(() => {
+        if (glossaryActiveTrigger === trigger) {
+          positionTooltip(trigger);
+          tip.classList.add("tip-visible");
+          glossaryTipOpen = true;
+        }
+      });
+    }
+
+    function hideTooltip(immediate = false) {
+      clearTimers();
+      glossaryActiveTrigger = null;
+      glossaryTipOpen = false;
+      tip.classList.remove("tip-visible");
+      const finish = () => {
+        if (glossaryTipOpen) return;
+        if (typeof tip.hidePopover === "function") {
+          try {
+            if (tip.matches(":popover-open")) tip.hidePopover();
+          } catch (_err) {}
+        }
+        tip.hidden = true;
+      };
+      if (immediate || reducedMotion) finish();
+      else setTimeout(finish, 180);
+    }
+
+    function scheduleOpen(trigger) {
+      clearTimers();
+      const delay = glossaryTipOpen ? 0 : 140;
+      if (delay === 0) openForTrigger(trigger);
+      else glossaryOpenTimer = setTimeout(() => openForTrigger(trigger), delay);
+    }
+
+    function scheduleClose() {
+      clearTimers();
+      glossaryCloseTimer = setTimeout(() => hideTooltip(false), 120);
+    }
+
+    document.addEventListener("pointerover", (e) => {
+      if (e.target.closest("#glossary-tooltip")) {
+        clearTimers();
+        return;
+      }
+      const trigger = e.target.closest("[data-term]");
+      if (trigger) {
+        if (trigger !== glossaryActiveTrigger || !glossaryTipOpen) {
+          scheduleOpen(trigger);
+        } else {
+          clearTimers();
+        }
+      }
+    });
+
+    document.addEventListener("pointerout", (e) => {
+      const fromTip = e.target.closest("#glossary-tooltip");
+      const fromTrigger = e.target.closest("[data-term]");
+      if (!fromTip && !fromTrigger) return;
+      const to = e.relatedTarget;
+      if (to && (to.closest?.("#glossary-tooltip") || to.closest?.("[data-term]"))) return;
+      scheduleClose();
+    });
+
+    document.addEventListener("focusin", (e) => {
+      const trigger = e.target.closest?.("[data-term]");
+      if (trigger) {
+        clearTimers();
+        openForTrigger(trigger);
+      }
+    });
+
+    document.addEventListener("focusout", (e) => {
+      if (!glossaryActiveTrigger) return;
+      const next = e.relatedTarget;
+      if (next && (next.closest?.("#glossary-tooltip") || next.closest?.("[data-term]"))) return;
+      scheduleClose();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && glossaryTipOpen) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        hideTooltip(true);
+      }
+    }, true);
+
+    window.addEventListener("scroll", () => {
+      if (glossaryTipOpen) hideTooltip(true);
+    }, true);
+
+    window.addEventListener("resize", () => {
+      if (glossaryTipOpen && glossaryActiveTrigger) positionTooltip(glossaryActiveTrigger);
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (glossaryTipOpen && !e.target.closest("#glossary-tooltip") && !e.target.closest("[data-term]")) {
+        hideTooltip(true);
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
   // UI Sync & Uniform Page Transitions
   // -------------------------------------------------------------------------
   function updateStoryHeader() {
     const s = STORIES[state.stage];
+    const titleEl = document.getElementById("story-title");
+    const subEl = document.getElementById("story-subtitle");
     document.getElementById("story-eyebrow").textContent = s.eyebrow;
-    document.getElementById("story-title").textContent = s.title;
-    document.getElementById("story-subtitle").textContent = s.subtitle();
+    titleEl.textContent = s.title;
+    subEl.textContent = s.subtitle();
+    annotateGlossaryTerms(titleEl);
+    annotateGlossaryTerms(subEl);
     if (state.stage === 1 && state.s1.focus) renderInspectPanel();
   }
 
@@ -619,6 +1192,8 @@
         ["60 s Clock at 2.0 Rₛ", "42.43 s (−17.57 s lag)"],
       ]);
     }
+    annotateGlossaryTerms(desc);
+    annotateGlossaryTerms(metrics);
     syncStage1BottomBar(false);
   }
 
@@ -679,51 +1254,39 @@
     if (btn) btn.textContent = state.s4.running ? "Pause" : "Start";
   }
 
-  function triggerPulseAnimation(dir) {
-    if (reducedMotion) return;
-    if (stageFlash) {
-      stageFlash.classList.remove("pulse-forward", "pulse-backward");
-      void stageFlash.offsetWidth;
-      stageFlash.classList.add(dir >= 0 ? "pulse-forward" : "pulse-backward");
-    }
-    if (storyPlaque) {
-      storyPlaque.classList.remove("enter-forward", "enter-backward");
-      void storyPlaque.offsetWidth;
-      storyPlaque.classList.add(dir >= 0 ? "enter-forward" : "enter-backward");
-    }
-  }
+  let stageSwitchTimer = null;
+  let stageRevealRaf = null;
+  let pendingStageTarget = 1;
 
-  function setStage(stageNum, isInitial = false) {
-    const clamped = Math.max(1, Math.min(6, stageNum));
-    const prevStage = state.stage;
-    if (!isInitial && clamped === prevStage) return;
-
-    if (clamped !== 1 && state.s1.focus) {
-      setStage1Focus(null);
-    }
-
-    const dir = clamped >= prevStage ? 1 : -1;
-
-    if (!isInitial && !reducedMotion) {
-      state.transition.active = true;
-      state.transition.fromStage = prevStage;
-      state.transition.toStage = clamped;
-      state.transition.dir = dir;
-      state.transition.elapsed = 0;
-      if (showcase3d) showcase3d.triggerWarp(dir);
-      triggerPulseAnimation(dir);
-    }
-
-    state.stage = clamped;
-    if (showcase3d) showcase3d.setActive(clamped === 6);
-
-    // Direct 60 FPS compositor transitions (ZERO ViewTransition screenshot freeze on live WebGL!)
+  function highlightStageNav(targetStage) {
     document.querySelectorAll(".chapter-tab").forEach((tab) => {
-      const active = Number(tab.dataset.stage) === clamped;
+      const active = Number(tab.dataset.stage) === targetStage;
       tab.classList.toggle("active", active);
       if (active) tab.setAttribute("aria-current", "step");
       else tab.removeAttribute("aria-current");
     });
+    document.getElementById("btn-prev-stage").disabled = targetStage === 1;
+    document.getElementById("btn-next-stage").disabled = targetStage === 6;
+  }
+
+  function applyStageNow(clamped, snap3D = true) {
+    if (clamped !== 1 && state.s1.focus) {
+      setStage1Focus(null);
+    }
+
+    state.transition.active = false;
+    state.stage = clamped;
+    pendingStageTarget = clamped;
+
+    if (showcase3d) {
+      showcase3d.setActive(clamped === 6, snap3D);
+      if (clamped !== 6 && !state.welcomeOpen) {
+        const targets = compute3DTargetsForStage(clamped, performance.now() / 1000);
+        showcase3d.setComposedTargets(targets, width, height, snap3D);
+      }
+    }
+
+    highlightStageNav(clamped);
 
     document.querySelectorAll(".strip-stage").forEach((panel) => {
       const isStagePanel = panel.hasAttribute("data-stage-panel");
@@ -734,35 +1297,84 @@
       const active = Number(panel.dataset.stagePanel) === clamped;
       panel.hidden = !active;
       panel.classList.remove("stage-in-fwd", "stage-in-bwd");
-      if (active && !isInitial && !reducedMotion) {
-        void panel.offsetWidth;
-        panel.classList.add(dir >= 0 ? "stage-in-fwd" : "stage-in-bwd");
-      }
     });
     if (clamped === 1) syncStage1BottomBar(false);
 
-    document.getElementById("btn-prev-stage").disabled = clamped === 1;
-    document.getElementById("btn-next-stage").disabled = clamped === 6;
-
     const is3d = clamped === 6;
-    // Keep sim-canvas unhidden during fade-out from 01–05 into 06 so overlays fade gracefully
-    if (!is3d || state.transition.active) canvas.hidden = false;
-    else canvas.hidden = true;
+    canvas.hidden = is3d;
+    if (is3d) ctx.clearRect(0, 0, canvas.width, canvas.height);
     s6Hud.hidden = !is3d;
 
     updateStoryHeader();
-    updateDossierProofs();
+    if (physicsModal && physicsModal.open) updateDossierProofs();
     syncAllSliders();
+    requestAnimationFrame(measureLayoutBounds);
 
     if (clamped === 4) syncStage4API();
-    syncCoreState();
+    scheduleSyncCoreState(80);
+  }
+
+  function setStage(stageNum, isInitial = false) {
+    const clamped = Math.max(1, Math.min(6, stageNum));
+    if (!isInitial && clamped === pendingStageTarget && !stageSwitchTimer) return;
+
+    // Immediate swap on initial boot, reduced motion, or while Welcome Page covers the stage
+    if (isInitial || reducedMotion || state.welcomeOpen || !stageFlash) {
+      if (stageSwitchTimer) { clearTimeout(stageSwitchTimer); stageSwitchTimer = null; }
+      if (stageRevealRaf) { cancelAnimationFrame(stageRevealRaf); stageRevealRaf = null; }
+      if (stageFlash) stageFlash.classList.remove("curtain-in", "curtain-out");
+      applyStageNow(clamped, true);
+      return;
+    }
+
+    pendingStageTarget = clamped;
+    // Instant tactile feedback on the topbar chapter tab while the black curtain drops
+    highlightStageNav(clamped);
+
+    if (stageSwitchTimer) clearTimeout(stageSwitchTimer);
+    if (stageRevealRaf) { cancelAnimationFrame(stageRevealRaf); stageRevealRaf = null; }
+
+    // Phase 1: Crisp pure-black curtain fade-in (zero heavy dual-stage animation burden!)
+    stageFlash.classList.remove("curtain-out");
+    stageFlash.classList.add("curtain-in");
+
+    stageSwitchTimer = setTimeout(() => {
+      stageSwitchTimer = null;
+      // Midpoint swap completely hidden behind pure black (instant 3D snap!)
+      applyStageNow(pendingStageTarget, true);
+
+      // Phase 2: Wait one painted frame behind black, then smoothly unveil the new chapter
+      stageRevealRaf = requestAnimationFrame(() => {
+        stageRevealRaf = requestAnimationFrame(() => {
+          stageRevealRaf = null;
+          stageFlash.classList.remove("curtain-in");
+          stageFlash.classList.add("curtain-out");
+        });
+      });
+    }, 140);
   }
 
   function setMass(newMass) {
+    const prevMass = state.massSolar;
     const num = Math.max(1, Math.min(100, Number(newMass)));
     state.massSolar = Math.round(num * 100) / 100;
     const rs = calcRsKm(state.massSolar);
     const label = `${formatMass(state.massSolar)} M☉ · ${rs.toFixed(2)} km`;
+
+    // Trigger smooth expanding gravitational wave pulse across Page 01 spacetime mesh!
+    const deltaLog = Math.log10(Math.max(1, state.massSolar)) - Math.log10(Math.max(1, prevMass));
+    if (!reducedMotion && Math.abs(deltaLog) > 0.002) {
+      state.s1.massWave = 0.0;
+      state.s1.massWaveDir = deltaLog >= 0 ? 1 : -1;
+      state.s1.massWaveAmp = Math.min(1.0, Math.max(state.s1.massWaveAmp * 0.6, Math.abs(deltaLog) * 2.1 + 0.24));
+      if (!state.welcomeOpen && state.stage === 1 && Math.abs(deltaLog) > 0.16 && showcase3d) {
+        showcase3d.triggerWarp(Math.max(-0.45, Math.min(0.45, deltaLog * 0.45)));
+      }
+    } else if (reducedMotion) {
+      state.s1.animMass = state.massSolar;
+      state.s1.massVel = 0;
+      state.s1.massWaveAmp = 0;
+    }
 
     ["slider-mass", "slider-mass-bh"].forEach((id) => {
       const el = document.getElementById(id);
@@ -780,8 +1392,8 @@
     });
 
     updateStoryHeader();
-    updateDossierProofs();
-    syncCoreState();
+    if (physicsModal && physicsModal.open) updateDossierProofs();
+    scheduleSyncCoreState(110);
     if (state.stage === 4) syncStage4API();
   }
 
@@ -856,8 +1468,8 @@
     document.querySelectorAll(".chapter-tab").forEach((tab) => {
       tab.addEventListener("click", () => setStage(Number(tab.dataset.stage)));
     });
-    document.getElementById("btn-prev-stage").addEventListener("click", () => setStage(state.stage - 1));
-    document.getElementById("btn-next-stage").addEventListener("click", () => setStage(state.stage + 1));
+    document.getElementById("btn-prev-stage").addEventListener("click", () => setStage(pendingStageTarget - 1));
+    document.getElementById("btn-next-stage").addEventListener("click", () => setStage(pendingStageTarget + 1));
 
     function toggleFullscreen() {
       if (!document.fullscreenElement) {
@@ -998,6 +1610,9 @@
     }
 
     async function closePhysicsModal(onRevealStart) {
+      if (dossierCoverTimer) { clearTimeout(dossierCoverTimer); dossierCoverTimer = null; }
+      dossierCovered = false;
+      lastNow = performance.now();
       if (!physicsModal.open || isClosingModal) {
         if (onRevealStart) onRevealStart();
         return;
@@ -1198,6 +1813,8 @@
           `</div>`;
         papersEl.appendChild(li);
       });
+
+      annotateGlossaryTerms(document.getElementById("panel-research"));
     }
 
     async function ensureResearchLoaded() {
@@ -1215,6 +1832,8 @@
     }
 
     async function openPhysicsModal(initialTab = "proof") {
+      if (dossierCoverTimer) { clearTimeout(dossierCoverTimer); dossierCoverTimer = null; }
+      dossierCovered = false;
       physicsModal.removeAttribute("data-closing");
       isClosingModal = false;
       updateDossierProofs();
@@ -1225,6 +1844,10 @@
       if (!physicsModal.open && typeof physicsModal.showModal === "function") {
         physicsModal.showModal();
       }
+      // Pause background WebGL loop once the opaque dossier curtain finishes rising (butter-smooth scrolling!)
+      dossierCoverTimer = setTimeout(() => {
+        if (physicsModal.open && !isClosingModal) dossierCovered = true;
+      }, reducedMotion ? 180 : 620);
       // Guarantee page ALWAYS opens strictly at the very top (preventing browser auto-scroll to focusable links)
       if (docScroll) {
         docScroll.scrollTop = 0;
@@ -1590,7 +2213,7 @@
       if (state.s1.focus === "bh") {
         const focusX = width * 0.37;
         const focusY = height * 0.50;
-        const massBoost = 0.86 + Math.log10(Math.max(1, state.massSolar)) * 0.16;
+        const massBoost = 0.86 + Math.log10(Math.max(1, state.s1.animMass)) * 0.16;
         const bigShadow = Math.min(width * 0.145, height * 0.19, 142) * massBoost;
         return {
           earth: { cx: -width * 0.22, cy: focusY, r: 40, alpha: 0.0 },
@@ -1619,7 +2242,7 @@
       const hoverB = state.s1.hover === "bh" ? 1.07 : 1.0;
       const earthR = Math.min(r.w * 0.118, r.h * 0.225, 102) * hoverE;
       const maxIscoPx = Math.min(r.w * 0.22, r.h * 0.30, 142);
-      const rsPx = Math.max(24, Math.min(maxIscoPx / 3, 24 + (state.massSolar / 100) * (maxIscoPx / 3 - 18))) * hoverB;
+      const rsPx = Math.max(24, Math.min(maxIscoPx / 3, 24 + (state.s1.animMass / 100) * (maxIscoPx / 3 - 18))) * hoverB;
       return {
         earth: { cx: earthX, cy: bodyY, r: earthR, alpha: 1.0, rotOffset: 0, tilt: 0, crush: 0 },
         bh: {
@@ -1711,19 +2334,20 @@
     ctx.save();
     ctx.textAlign = "center";
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
     ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
     ctx.fillText(eyebrow.toUpperCase(), cx, y - 28);
 
-    ctx.fillStyle = accent;
     ctx.font = `700 ${stageRect.w < 740 ? 24 : 32}px "Georgia", "Iowan Old Style", serif`;
-    ctx.shadowColor = "rgba(0, 0, 0, 0.92)";
-    ctx.shadowBlur = 18;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.82)";
+    ctx.fillText(bigVal, cx, y + 2);
+    ctx.fillStyle = accent;
     ctx.fillText(bigVal, cx, y);
 
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
     ctx.font = '500 12px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+    ctx.fillStyle = "rgba(0, 0, 0, 0.80)";
+    ctx.fillText(subtext, cx, y + 21.5);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
     ctx.fillText(subtext, cx, y + 20);
     ctx.restore();
   }
@@ -1747,19 +2371,26 @@
     ctx.fill();
 
     ctx.textAlign = align;
-    ctx.shadowColor = "rgba(0, 0, 0, 0.95)";
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = "#ffffff";
     ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+    ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+    ctx.fillText(title, lx, ly - 3.5);
+    ctx.fillStyle = "#ffffff";
     ctx.fillText(title, lx, ly - 5);
 
     if (sub) {
-      ctx.fillStyle = accent;
       ctx.font = '500 10.5px "SF Mono", ui-monospace, monospace';
+      ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+      ctx.fillText(sub, lx, ly + 12.5);
+      ctx.fillStyle = accent;
       ctx.fillText(sub, lx, ly + 11);
     }
     ctx.restore();
   }
+
+  // Reusable zero-GC scratch buffers for Stage 01 spacetime mesh curves
+  const _meshBufX = new Float32Array(128);
+  const _meshBufY = new Float32Array(128);
+  const _meshOut = { x: 0, y: 0, wellE: 0, wellB: 0 };
 
   // -------------------------------------------------------------------------
   // STAGE 1 — Scale & Warped Spacetime
@@ -1830,15 +2461,16 @@
       return;
     }
 
-    // High-Resolution Sculpted 3D Spacetime Curvature Mesh (Flamm's Paraboloid)
-    // Clean architectural line count with dense smooth curve sampling (ZERO jagged spikes, ZERO text overlap!)
+    // Ultra-Smooth Sculpted 3D Spacetime Curvature Mesh (Flamm's Paraboloid)
+    // Spring-animated mass transitions + expanding gravitational-wave pulse + C1 midpoint Bezier splines
     const gridTop = r.y + r.h * 0.56;
     const statSafeBottom = r.y + r.h - 76;
     const availH = Math.max(84, statSafeBottom - gridTop);
     const planeH = availH * 0.54;
-    const massNorm = Math.log10(Math.max(1, state.massSolar)) / 2.0; // 0.0 (1 M☉) -> 1.0 (100 M☉)
-    const bhMaxDip = availH * (0.46 + 0.34 * massNorm);
-    const bhThroat = 0.125 + 0.055 * massNorm;
+    const animM = Math.max(1, state.s1.animMass);
+    const massNorm = Math.log10(animM) / 2.0; // 0.0 (1 M☉) -> 1.0 (100 M☉), spring-smoothed!
+    const bhMaxDip = availH * (0.44 + 0.36 * massNorm);
+    const bhThroat = 0.122 + 0.058 * massNorm;
     const earthDip = Math.min(20, availH * 0.13);
 
     const earthU = 0.25;
@@ -1846,74 +2478,117 @@
     const wellV = 0.44;
     const aspectUV = (r.w * 0.94) / Math.max(120, planeH * 2.35);
 
+    const waveAmp = state.s1.massWaveAmp;
+    const wavePos = state.s1.massWave * 0.98;
+    const waveEnv = waveAmp * Math.pow(Math.max(0, 1.0 - state.s1.massWave), 0.75);
+
     function projectMesh(u, v) {
-      // Smooth radial spatial contraction toward both gravity wells (authentic embedding feel)
       const duE = (u - earthU) * aspectUV;
       const dvE = v - wellV;
       const distE2 = duE * duE + dvE * dvE;
-      const wellE = Math.exp(-distE2 / 0.14);
+      const wellE = Math.exp(-distE2 / 0.145);
 
       const duB = (u - bhU) * aspectUV;
       const dvB = v - wellV;
       const distB2 = duB * duB + dvB * dvB;
       const distB = Math.sqrt(distB2);
-      // Smooth C-infinity Flamm's paraboloid funnel (steep throat, graceful flare, never kinks!)
-      const wellB = 1.0 / (1.0 + Math.pow(distB / bhThroat, 1.85));
-      const wideB = Math.exp(-distB2 / (0.28 + 0.14 * massNorm));
+      const qB = distB / bhThroat;
+      const wellB = 1.0 / (1.0 + qB * qB);
+      const wideB = Math.exp(-distB2 / (0.30 + 0.14 * massNorm));
 
-      // Subtle inward gravitational pinch along the funnel rim
-      const pinchB = wellB * (1.0 - wellB) * (0.022 + 0.014 * massNorm);
-      const uWarped = u - (u - bhU) * pinchB * 1.4 - (u - earthU) * wellE * 0.008;
-      const vWarped = v - (v - wellV) * pinchB * 1.1;
+      const pinchB = wellB * (1.0 - wellB) * (0.024 + 0.015 * massNorm);
+      const uWarped = u - (u - bhU) * pinchB * 1.45 - (u - earthU) * wellE * 0.008;
+      const vWarped = v - (v - wellV) * pinchB * 1.15;
 
       const persp = 0.76 + vWarped * 0.34;
       const x = r.x + r.w * 0.5 + (uWarped - 0.5) * r.w * 0.92 * persp;
       const baseY = gridTop + vWarped * planeH;
 
-      // Subtle slow gravitational wave breathing on outer rim only
-      const ripple = Math.sin(distB * 10.5 - time * 1.6) * 0.95 * wideB * (1.0 - wellB * 0.8);
-      const dipE = earthDip * wellE;
-      const dipB = bhMaxDip * (wellB * 0.84 + wideB * 0.16) + ripple;
+      const ambientRipple = Math.sin(distB * 9.5 - time * 1.55) * 0.85 * wideB * (1.0 - wellB * 0.82);
+      let massPulse = 0;
+      if (waveEnv > 0.004) {
+        const dWave = distB - wavePos;
+        const band = Math.exp(-(dWave * dWave) / 0.0085);
+        massPulse = Math.sin(dWave * 28.0) * 6.8 * band * waveEnv * state.s1.massWaveDir;
+      }
 
-      // Hard-smooth soft cap so funnel NEVER collides with bottom editorial typography
+      const dipE = earthDip * wellE;
+      const dipB = bhMaxDip * (wellB * 0.84 + wideB * 0.16) + ambientRipple + massPulse;
+
       const rawY = baseY + dipE + dipB;
       const maxY = statSafeBottom - 4;
-      const y = rawY > maxY - 18 ? maxY - 18 * Math.exp(-(rawY - (maxY - 18)) / 18) : rawY;
+      const y = rawY > maxY - 20 ? maxY - 20 * Math.exp(-(rawY - (maxY - 20)) / 20) : rawY;
 
-      return { x, y, wellE, wellB, wideB };
+      _meshOut.x = x;
+      _meshOut.y = y;
+      _meshOut.wellE = wellE;
+      _meshOut.wellB = wellB;
+      return _meshOut;
+    }
+
+    // Zero-allocation C1-smooth midpoint quadratic Bezier path tracer
+    function traceSmoothBuf(count, closed = false) {
+      if (count < 2) return;
+      ctx.beginPath();
+      if (closed) {
+        ctx.moveTo((_meshBufX[count - 1] + _meshBufX[0]) * 0.5, (_meshBufY[count - 1] + _meshBufY[0]) * 0.5);
+        for (let i = 0; i < count; i++) {
+          const ni = (i + 1) % count;
+          ctx.quadraticCurveTo(
+            _meshBufX[i], _meshBufY[i],
+            (_meshBufX[i] + _meshBufX[ni]) * 0.5, (_meshBufY[i] + _meshBufY[ni]) * 0.5
+          );
+        }
+        ctx.closePath();
+      } else {
+        ctx.moveTo(_meshBufX[0], _meshBufY[0]);
+        for (let i = 1; i < count - 1; i++) {
+          ctx.quadraticCurveTo(
+            _meshBufX[i], _meshBufY[i],
+            (_meshBufX[i] + _meshBufX[i + 1]) * 0.5, (_meshBufY[i] + _meshBufY[i + 1]) * 0.5
+          );
+        }
+        ctx.lineTo(_meshBufX[count - 1], _meshBufY[count - 1]);
+      }
     }
 
     // Soft glowing well aura inside the Black Hole throat & Earth dimple
-    const bhWellCenter = projectMesh(bhU, wellV);
-    const earthWellCenter = projectMesh(earthU, wellV);
+    projectMesh(bhU, wellV);
+    const bhWellX = _meshOut.x;
+    const bhWellY = _meshOut.y;
+    projectMesh(earthU, wellV);
+    const earthWellX = _meshOut.x;
+    const earthWellY = _meshOut.y;
+
     ctx.save();
+    const auraBoost = 0.14 + 0.10 * waveEnv;
     const bhAura = ctx.createRadialGradient(
-      bhWellCenter.x, bhWellCenter.y - bhMaxDip * 0.28, 4,
-      bhWellCenter.x, bhWellCenter.y - bhMaxDip * 0.18, Math.max(70, r.w * 0.14)
+      bhWellX, bhWellY - bhMaxDip * 0.28, 4,
+      bhWellX, bhWellY - bhMaxDip * 0.18, Math.max(76, r.w * (0.13 + 0.04 * massNorm))
     );
-    bhAura.addColorStop(0, "rgba(255, 172, 86, 0.14)");
-    bhAura.addColorStop(0.45, "rgba(234, 118, 44, 0.05)");
+    bhAura.addColorStop(0, `rgba(255, 184, 102, ${auraBoost.toFixed(3)})`);
+    bhAura.addColorStop(0.45, `rgba(234, 118, 44, ${(auraBoost * 0.38).toFixed(3)})`);
     bhAura.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = bhAura;
     ctx.beginPath();
-    ctx.ellipse(bhWellCenter.x, bhWellCenter.y - bhMaxDip * 0.22, r.w * 0.15, Math.max(36, availH * 0.42), 0, 0, Math.PI * 2);
+    ctx.ellipse(bhWellX, bhWellY - bhMaxDip * 0.22, r.w * 0.16, Math.max(38, availH * 0.44), 0, 0, Math.PI * 2);
     ctx.fill();
 
     const eAura = ctx.createRadialGradient(
-      earthWellCenter.x, earthWellCenter.y, 2,
-      earthWellCenter.x, earthWellCenter.y, Math.max(54, r.w * 0.09)
+      earthWellX, earthWellY, 2,
+      earthWellX, earthWellY, Math.max(54, r.w * 0.09)
     );
     eAura.addColorStop(0, "rgba(96, 185, 255, 0.10)");
     eAura.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = eAura;
     ctx.beginPath();
-    ctx.ellipse(earthWellCenter.x, earthWellCenter.y, r.w * 0.10, Math.max(20, planeH * 0.32), 0, 0, Math.PI * 2);
+    ctx.ellipse(earthWellX, earthWellY, r.w * 0.10, Math.max(20, planeH * 0.32), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // 1. Latitudinal (horizontal) spacetime threads — 13 clean continuous curves, 108 smooth samples each
-    const latLines = 13;
-    const latSamples = 108;
+    // 1. Latitudinal (horizontal) spacetime threads — 15 silky Bezier curves (ZERO heap allocations!)
+    const latLines = 15;
+    const latSamples = 96;
     for (let iz = 0; iz < latLines; iz++) {
       const v = iz / (latLines - 1);
       const vFade = Math.pow(Math.sin(v * Math.PI), 0.72);
@@ -1924,30 +2599,29 @@
       let peakB = 0;
       let peakE = 0;
 
-      ctx.beginPath();
       for (let s = 0; s <= latSamples; s++) {
-        const u = s / latSamples;
-        const p = projectMesh(u, v);
+        const p = projectMesh(s / latSamples, v);
+        _meshBufX[s] = p.x;
+        _meshBufY[s] = p.y;
         if (p.x < leftX) leftX = p.x;
         if (p.x > rightX) rightX = p.x;
         if (p.wellB > peakB) peakB = p.wellB;
         if (p.wellE > peakE) peakE = p.wellE;
-        if (s === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
       }
 
+      traceSmoothBuf(latSamples + 1, false);
       const grad = ctx.createLinearGradient(leftX, 0, rightX, 0);
       const baseA = 0.14 * vFade;
-      const eA = (0.14 + 0.16 * peakE) * vFade;
-      const bRimA = (0.14 + 0.24 * Math.min(1, peakB * 1.4)) * vFade;
-      const bCoreA = (0.16 + 0.44 * Math.min(1, peakB * 1.25)) * vFade;
+      const eA = (0.14 + 0.17 * peakE) * vFade;
+      const bRimA = (0.14 + (0.25 + 0.12 * waveEnv) * Math.min(1, peakB * 1.4)) * vFade;
+      const bCoreA = (0.16 + (0.46 + 0.16 * waveEnv) * Math.min(1, peakB * 1.25)) * vFade;
 
       grad.addColorStop(0.00, "rgba(220, 228, 240, 0)");
       grad.addColorStop(0.10, `rgba(210, 222, 238, ${baseA.toFixed(3)})`);
       grad.addColorStop(0.25, `rgba(130, 206, 255, ${eA.toFixed(3)})`);
       grad.addColorStop(0.46, `rgba(210, 222, 238, ${baseA.toFixed(3)})`);
       grad.addColorStop(0.62, `rgba(248, 178, 108, ${bRimA.toFixed(3)})`);
-      grad.addColorStop(0.75, `rgba(255, 214, 152, ${Math.min(0.66, bCoreA).toFixed(3)})`);
+      grad.addColorStop(0.75, `rgba(255, 220, 162, ${Math.min(0.74, bCoreA).toFixed(3)})`);
       grad.addColorStop(0.88, `rgba(248, 178, 108, ${bRimA.toFixed(3)})`);
       grad.addColorStop(1.00, "rgba(220, 228, 240, 0)");
 
@@ -1956,9 +2630,9 @@
       ctx.stroke();
     }
 
-    // 2. Longitudinal (depth) spacetime threads — 29 clean continuous curves, 56 smooth samples each
-    const lonLines = 29;
-    const lonSamples = 56;
+    // 2. Longitudinal (depth) spacetime threads — 31 silky Bezier curves (ZERO heap allocations!)
+    const lonLines = 31;
+    const lonSamples = 52;
     for (let ix = 0; ix < lonLines; ix++) {
       const u = ix / (lonLines - 1);
       const uFade = Math.pow(Math.sin(u * Math.PI), 0.62);
@@ -1969,25 +2643,24 @@
       let peakB = 0;
       let peakE = 0;
 
-      ctx.beginPath();
       for (let s = 0; s <= lonSamples; s++) {
-        const v = s / lonSamples;
-        const p = projectMesh(u, v);
+        const p = projectMesh(u, s / lonSamples);
+        _meshBufX[s] = p.x;
+        _meshBufY[s] = p.y;
         if (p.y < minY) minY = p.y;
         if (p.y > maxY) maxY = p.y;
         if (p.wellB > peakB) peakB = p.wellB;
         if (p.wellE > peakE) peakE = p.wellE;
-        if (s === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
       }
 
+      traceSmoothBuf(lonSamples + 1, false);
       const grad = ctx.createLinearGradient(0, minY, 0, Math.max(minY + 1, maxY));
       if (peakB > 0.06) {
-        const rimA = (0.15 + 0.20 * peakB) * uFade;
-        const coreA = (0.18 + 0.46 * Math.min(1, peakB * 1.15)) * uFade;
+        const rimA = (0.15 + (0.20 + 0.10 * waveEnv) * peakB) * uFade;
+        const coreA = (0.18 + (0.48 + 0.16 * waveEnv) * Math.min(1, peakB * 1.15)) * uFade;
         grad.addColorStop(0.00, "rgba(248, 178, 108, 0)");
         grad.addColorStop(0.22, `rgba(248, 174, 102, ${rimA.toFixed(3)})`);
-        grad.addColorStop(0.66, `rgba(255, 210, 144, ${Math.min(0.66, coreA).toFixed(3)})`);
+        grad.addColorStop(0.66, `rgba(255, 214, 152, ${Math.min(0.72, coreA).toFixed(3)})`);
         grad.addColorStop(1.00, "rgba(248, 178, 108, 0)");
       } else if (peakE > 0.10) {
         const eA = (0.14 + 0.18 * peakE) * uFade;
@@ -2006,28 +2679,53 @@
       ctx.stroke();
     }
 
-    // 3. Delicate concentric Flamm's paraboloid equipotential contour rings descending into the BH throat
+    // 3. Five concentric Flamm's paraboloid equipotential contour rings descending into the BH throat
     ctx.save();
-    const contourLevels = [0.22, 0.42, 0.64, 0.84];
+    const contourLevels = [0.18, 0.35, 0.54, 0.73, 0.88];
     for (let c = 0; c < contourLevels.length; c++) {
       const lvl = contourLevels[c];
-      const rad = bhThroat * Math.pow((1.0 - lvl) / lvl, 1.0 / 1.85);
+      const rad = bhThroat * Math.sqrt((1.0 - lvl) / lvl);
       const segs = 48;
-      ctx.beginPath();
-      for (let k = 0; k <= segs; k++) {
+      for (let k = 0; k < segs; k++) {
         const a = (k / segs) * Math.PI * 2;
-        const cu = bhU + (Math.cos(a) * rad) / aspectUV;
-        const cv = wellV + Math.sin(a) * rad;
-        const pt = projectMesh(cu, cv);
-        if (k === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
+        const p = projectMesh(bhU + (Math.cos(a) * rad) / aspectUV, wellV + Math.sin(a) * rad);
+        _meshBufX[k] = p.x;
+        _meshBufY[k] = p.y;
       }
-      const alpha = (0.14 + lvl * 0.24).toFixed(3);
+      traceSmoothBuf(segs, true);
+      const alpha = (0.13 + lvl * (0.26 + 0.14 * waveEnv)).toFixed(3);
       ctx.strokeStyle = c === contourLevels.length - 1
-        ? `rgba(255, 224, 172, ${alpha})`
-        : `rgba(255, 168, 88, ${alpha})`;
-      ctx.lineWidth = c === contourLevels.length - 1 ? 1.1 : 0.85;
+        ? `rgba(255, 232, 186, ${alpha})`
+        : `rgba(255, 174, 96, ${alpha})`;
+      ctx.lineWidth = c === contourLevels.length - 1 ? 1.15 : 0.85;
       ctx.stroke();
+    }
+
+    // 4. Luminous Expanding Gravitational-Wave Pulse Ring on Mass Change (NO software shadowBlur!)
+    if (waveEnv > 0.015) {
+      const pulseRad = 0.05 + state.s1.massWave * 0.76;
+      const segs = 56;
+      let count = 0;
+      for (let k = 0; k < segs; k++) {
+        const a = (k / segs) * Math.PI * 2;
+        const cu = bhU + (Math.cos(a) * pulseRad) / aspectUV;
+        const cv = wellV + Math.sin(a) * pulseRad;
+        if (cu >= 0.04 && cu <= 0.96 && cv >= 0.03 && cv <= 0.97) {
+          const p = projectMesh(cu, cv);
+          _meshBufX[count] = p.x;
+          _meshBufY[count] = p.y;
+          count++;
+        }
+      }
+      if (count > 6) {
+        traceSmoothBuf(count, count === segs);
+        ctx.strokeStyle = `rgba(255, 186, 102, ${(waveEnv * 0.24).toFixed(3)})`;
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 238, 204, ${(waveEnv * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
     }
     ctx.restore();
 
@@ -2958,6 +3656,13 @@
   let lastNow = performance.now();
 
   function frame(now) {
+    // Pause GPU/Canvas work completely while opaque Physics & Papers dossier covers the viewport or tab is hidden
+    if (dossierCovered || document.hidden) {
+      lastNow = now;
+      requestAnimationFrame(frame);
+      return;
+    }
+
     const rawMs = now - lastNow;
     const dt = Math.min(0.05, rawMs / 1000);
     lastNow = now;
@@ -2975,10 +3680,36 @@
     if (state.s1.crushShock > 0) {
       state.s1.crushShock = Math.max(0, state.s1.crushShock - dt * 1.55);
     }
-    if (state.stage === 2 || (state.transition.active && state.transition.fromStage === 2)) updateStage2(dt);
-    if (state.stage === 3 || (state.transition.active && state.transition.fromStage === 3)) updateStage3(dt);
-    if (state.stage === 4 || (state.transition.active && state.transition.fromStage === 4)) updateStage4(dt);
-    if (state.stage === 5 || (state.transition.active && state.transition.fromStage === 5)) updateStage5(dt);
+
+    // Smooth critically-damped harmonic spring for Black Hole mass + spacetime mesh animation
+    if (reducedMotion) {
+      state.s1.animMass = state.massSolar;
+      state.s1.massVel = 0;
+      state.s1.massWave = 1.0;
+      state.s1.massWaveAmp = 0;
+    } else {
+      const diff = state.massSolar - state.s1.animMass;
+      const stiffness = 56.0;
+      const damping = 13.6;
+      const acc = diff * stiffness - state.s1.massVel * damping;
+      state.s1.massVel += acc * dt;
+      state.s1.animMass = Math.max(1.0, state.s1.animMass + state.s1.massVel * dt);
+      if (Math.abs(diff) < 0.005 && Math.abs(state.s1.massVel) < 0.005) {
+        state.s1.animMass = state.massSolar;
+        state.s1.massVel = 0;
+      }
+      if (state.s1.massWaveAmp > 0.003) {
+        state.s1.massWave = Math.min(1.0, state.s1.massWave + dt * 0.92);
+        state.s1.massWaveAmp *= Math.exp(-2.15 * dt);
+        if (state.s1.massWave >= 1.0 || state.s1.massWaveAmp < 0.004) {
+          state.s1.massWaveAmp = 0;
+        }
+      }
+    }
+    if (state.stage === 2) updateStage2(dt);
+    if (state.stage === 3) updateStage3(dt);
+    if (state.stage === 4) updateStage4(dt);
+    if (state.stage === 5) updateStage5(dt);
 
     let glInfo = null;
     if (showcase3d) {
@@ -3007,7 +3738,8 @@
     }
 
     if (state.stage === 6) {
-      if (glInfo && Number.isFinite(glInfo.distRs)) {
+      if (glInfo && Number.isFinite(glInfo.distRs) && now - lastHudUpdateMs >= 100) {
+        lastHudUpdateMs = now;
         const rsKm = calcRsKm(state.massSolar);
         const distRs = glInfo.distRs;
         const distKm = Math.round(distRs * rsKm).toLocaleString();
@@ -3017,35 +3749,23 @@
         const vPctC = Math.sqrt(1.0 / distRs) * 100;
         const clock60 = 60.0 * Math.sqrt(Math.max(0, 1.0 - 1.0 / distRs));
 
-        document.getElementById("val-s6-zoom").textContent = `${distRs.toFixed(1)} Rₛ`;
-        document.getElementById("s6-hud-dist").textContent = `${distRs.toFixed(1)} Rₛ · ${distKm} km`;
-        document.getElementById("s6-hud-g").textContent = `${formatCompact(gHere, " g")}`;
-        document.getElementById("s6-hud-v").textContent = `${vPctC.toFixed(1)}% c`;
-        document.getElementById("s6-hud-tau").textContent = `${clock60.toFixed(2)} s`;
-        document.getElementById("s6-hud-fps").textContent = `${glInfo.fps} FPS`;
-        const sliderZoom = document.getElementById("slider-s6-zoom");
-        if (document.activeElement !== sliderZoom) {
-          sliderZoom.value = glInfo.distRs.toFixed(1);
-          syncSliderVisual(sliderZoom);
+        if (elValS6Zoom) elValS6Zoom.textContent = `${distRs.toFixed(1)} Rₛ`;
+        if (elS6HudDist) elS6HudDist.textContent = `${distRs.toFixed(1)} Rₛ · ${distKm} km`;
+        if (elS6HudG) elS6HudG.textContent = `${formatCompact(gHere, " g")}`;
+        if (elS6HudV) elS6HudV.textContent = `${vPctC.toFixed(1)}% c`;
+        if (elS6HudTau) elS6HudTau.textContent = `${clock60.toFixed(2)} s`;
+        if (elS6HudFps) elS6HudFps.textContent = `${glInfo.fps} FPS`;
+        if (elSliderZoom && document.activeElement !== elSliderZoom) {
+          elSliderZoom.value = glInfo.distRs.toFixed(1);
+          syncSliderVisual(elSliderZoom);
         }
-        const orbitBtn = document.getElementById("s6-orbit");
-        if (orbitBtn) {
-          orbitBtn.classList.toggle("active", glInfo.autoOrbit);
-          orbitBtn.setAttribute("aria-pressed", String(glInfo.autoOrbit));
+        if (elOrbitBtn) {
+          elOrbitBtn.classList.toggle("active", glInfo.autoOrbit);
+          elOrbitBtn.setAttribute("aria-pressed", String(glInfo.autoOrbit));
         }
       }
 
-      // Smoothly fade out outgoing 2D overlay when gliding into Stage 06!
-      if (state.transition.active && state.transition.fromStage !== 6) {
-        const p = easeOutCubic(state.transition.elapsed / state.transition.duration);
-        ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, width, height);
-        ctx.globalAlpha = Math.max(0, Math.pow(1 - p, 1.8));
-        ctx.translate(-state.transition.dir * 36 * p, 0);
-        renderStage2D(state.transition.fromStage, t, glInfo);
-        ctx.restore();
-      } else if (!canvas.hidden) {
+      if (!canvas.hidden) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         canvas.hidden = true;
       }
@@ -3062,25 +3782,7 @@
       ctx.fillRect(0, 0, width, height);
     }
 
-    if (state.transition.active && state.transition.fromStage !== 6) {
-      const rawP = state.transition.elapsed / state.transition.duration;
-      const p = easeOutCubic(rawP);
-      const shift = 42;
-
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.pow(1 - p, 1.6));
-      ctx.translate(-state.transition.dir * shift * p, 0);
-      renderStage2D(state.transition.fromStage, t, glInfo);
-      ctx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, Math.pow(p, 1.15));
-      ctx.translate(state.transition.dir * shift * (1 - p), 0);
-      renderStage2D(state.stage, t, glInfo);
-      ctx.restore();
-    } else {
-      renderStage2D(state.stage, t, glInfo);
-    }
+    renderStage2D(state.stage, t, glInfo);
 
     ctx.restore();
     requestAnimationFrame(frame);
@@ -3103,6 +3805,9 @@
 
     resizeCanvas();
     wireEvents();
+    initGlossaryTooltips();
+    annotateGlossaryTerms(document.getElementById("welcome-screen"));
+    annotateGlossaryTerms(document.getElementById("panel-proof"));
     syncAllSliders();
     setStage(1, true);
     setLaunchSpeed(11.2, false);

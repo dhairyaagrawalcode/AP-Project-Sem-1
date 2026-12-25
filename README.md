@@ -10,8 +10,8 @@ Requires **Python 3.10+** and any modern browser (Chrome, Edge, Safari, or Firef
 
 ### macOS / Linux
 ```bash
-git clone https://github.com/dhairyaagrawalcode/event-horizon-earth-vs-blackhole.git
-cd event-horizon-earth-vs-blackhole
+git clone https://github.com/dhairyaagrawalcode/AP-Project-Sem-1.git
+cd AP-Project-Sem-1
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -20,8 +20,8 @@ python app.py
 
 ### Windows (PowerShell)
 ```powershell
-git clone https://github.com/dhairyaagrawalcode/event-horizon-earth-vs-blackhole.git
-cd event-horizon-earth-vs-blackhole
+git clone https://github.com/dhairyaagrawalcode/AP-Project-Sem-1.git
+cd AP-Project-Sem-1
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -85,4 +85,5 @@ python generate_report_plots.py
 - **04 Time (`When Two Clocks Disagree`)**: Live Schwarzschild gravitational time dilation clocks ($\frac{d\tau}{dt} = \sqrt{1 - R_s/r}$) with `Fixed q`, `Fixed r (km)`, horizon validation (`r ≤ Rₛ` rejected), and a 200-sample live curve.
 - **05 Anatomy (`Relativistic Optics`)**: Exact RK4 Schwarzschild photon geodesics around the `1.5 Rₛ` Photon Sphere, Doppler-beamed accretion plasma, and NASA EHT M87* comparison.
 - **06 3D Gargantua**: Full-screen interactive 3D WebGL Schwarzschild ray-marching (`Gargantua`, `JWST Sgr A*`, `Centaurus 3D`, `Dive`, `Top`) with 4-pass HDR optical bloom, 4-layer Milky Way starfield, **Ultra** sharpness mode, and live camera-distance physics telemetry.
+- **Interactive Hover Glossary**: Hover (or Tab-focus) over any unfamiliar astrophysics term or button (e.g., `Schwarzschild Radius`, `ISCO`, `Photon Sphere`, `Spaghettification`, `Doppler Beaming`, `RK4`, `JWST Flares`, `EHT M87*`) for a plain-English meaning box.
 - **Physics & Papers Dossier (`P` shortcut / `Esc` to close)**: Full-screen monochrome dossier featuring exact SI derivations, peer-reviewed observational benchmarks & DOI/arXiv links, and syntax-highlighted `physics_formulas.py` source code.

@@ -5,11 +5,15 @@ Generate verified CSV observation tables (Pandas) and publication-grade
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
+if os.environ.get("VERCEL"):
+    os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
+
 import matplotlib
-matplotlib.use("Agg")  # Headless backend for reliable CLI & web-server execution
+matplotlib.use("Agg")  # Headless backend for reliable CLI & serverless execution
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -17,7 +21,7 @@ import pandas as pd
 import physics_engine as pe
 
 BASE_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = BASE_DIR / "output"
+OUTPUT_DIR = Path("/tmp/earth_vs_blackhole_output") if os.environ.get("VERCEL") else (BASE_DIR / "output")
 PLOTS_DIR = OUTPUT_DIR / "plots"
 
 # Consistent high-contrast report palette (print & PDF friendly)

@@ -3,10 +3,10 @@
  * 100% Procedural WebGL GLSL + 4-Pass HDR Optical Bloom (ZERO static PNGs, ZERO Three.js, 100% offline).
  *
  * Powers EVERY chapter with maximum visual detail:
- *  1. Real-Time 3D Ray-Marched Gargantua Black Hole — blue-noise dithered volumetric sheared
- *     3-octave magnetized accretion disk, physically inspired relativistic Doppler beaming &
- *     blue/red spectral color shift, blazing multi-order photon ring, Einstein arches,
- *     filamentary Centaurus A bipolar jets, JWST 2025 reconnection flares & EHT M87* mode.
+ *  1. Real-Time 3D Ray-Marched Schwarzschild Black Hole — blue-noise dithered volumetric sheared
+ *     3-octave magnetized accretion disk, physically grounded relativistic Doppler beaming &
+ *     blue/red spectral shift (Luminet 1979; NASA GSFC 2019), multi-order photon ring,
+ *     filamentary Centaurus A bipolar jets, JWST 2025 Sgr A* flares & EHT M87* VLBI mode.
  *  2. Real-Time 3D Ray-Traced Planet Earth — dual-texture ridged multifractal continents,
  *     3-tap normal-mapped mountain relief, bathymetric trenches & turquoise coral shelves,
  *     Coriolis weather bands + swirling cyclone vortices with cast shadows, Worley cellular
@@ -1130,7 +1130,7 @@
     return (s / TAN_HALF_FOV) * (viewHeight * 0.5);
   }
 
-  function createGargantuaShowcase(canvas) {
+  function createSchwarzschildShowcase(canvas) {
     const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "high-performance", alpha: false });
     if (!gl) {
       console.warn("WebGL unavailable for Unified 3D Cosmic Engine.");
@@ -1434,9 +1434,19 @@
     window.addEventListener("resize", () => applyResolution(dynamicScale));
 
     function setPreset(name) {
-      if (name === "gargantua") {
+      if (name === "schwarzschild") {
         opts.centaurusMode = false;
         opts.ehtMode = false;
+        opts.showFlares = false;
+        opts.showDisk = true;
+        opts.showJets = false;
+        cam.targetYaw = 0.0;
+        cam.targetPitch = 0.15;
+        cam.targetDist = 22.5;
+        cam.autoOrbit = true;
+      } else if (name === "m87") {
+        opts.centaurusMode = false;
+        opts.ehtMode = true;
         opts.showFlares = false;
         opts.showDisk = true;
         opts.showJets = false;
@@ -1852,5 +1862,5 @@
     };
   }
 
-  window.createGargantuaShowcase = createGargantuaShowcase;
+  window.createSchwarzschildShowcase = createSchwarzschildShowcase;
 })();

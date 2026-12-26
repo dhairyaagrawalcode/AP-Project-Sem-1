@@ -16,7 +16,7 @@
   <!-- Unified Page Open & Chapter Transition Veil (compositor-only, non-blocking) -->
   <div id="stage-flash" class="stage-flash" aria-hidden="true"></div>
 
-  <!-- Start Website Welcome Page (Live 3D Gargantua & Earth Hero Backdrop) -->
+  <!-- Start Website Welcome Page (Live 3D Schwarzschild Black Hole & Earth Hero Backdrop) -->
   <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
     <div class="welcome-topbar">
       <div class="welcome-brand">
@@ -44,8 +44,8 @@
           <span>Enter Exhibition</span>
           <span class="cta-arrow" aria-hidden="true">&rarr;</span>
         </button>
-        <button type="button" id="btn-welcome-3d" class="welcome-cta-secondary" data-term="gargantua">
-          Explore 3D Gargantua
+        <button type="button" id="btn-welcome-3d" class="welcome-cta-secondary" data-term="schwarzschild-lensing">
+          Explore 3D Horizon
         </button>
         <button type="button" id="btn-welcome-physics" class="welcome-cta-secondary" data-term="physics-dossier">
           Physics &amp; Papers
@@ -79,7 +79,7 @@
         <button type="button" class="welcome-ch-btn" data-welcome-stage="3"><span class="mono">03</span> Gravity</button>
         <button type="button" class="welcome-ch-btn" data-welcome-stage="4"><span class="mono">04</span> Time</button>
         <button type="button" class="welcome-ch-btn" data-welcome-stage="5"><span class="mono">05</span> Anatomy</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="6"><span class="mono">06</span> 3D Gargantua</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="6"><span class="mono">06</span> 3D Horizon</button>
       </nav>
     </div>
   </section>
@@ -111,7 +111,7 @@
         <span class="ch-idx">05</span> Anatomy
       </button>
       <button type="button" class="chapter-tab" data-stage="6">
-        <span class="ch-idx">06</span> 3D Gargantua
+        <span class="ch-idx">06</span> 3D Horizon
       </button>
     </nav>
 
@@ -213,6 +213,7 @@
         <div class="strip-group">
           <button type="button" class="ctrl-btn" data-mass="9.62" data-term="gaia-bh1">Gaia BH1</button>
           <button type="button" class="ctrl-btn" data-mass="21.2" data-term="cygnus-x1">Cygnus X-1</button>
+          <button type="button" class="ctrl-btn" data-mass="32.7" data-term="gaia-bh3">Gaia BH3</button>
           <button type="button" class="ctrl-btn" data-mass="62" data-term="gw150914">GW150914</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
@@ -335,9 +336,9 @@
       <!-- STAGE 6 — Uniform Single-Row 3D Controls -->
       <div class="strip-stage" data-stage-panel="6" hidden>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn active" data-cam="gargantua" data-term="gargantua">Gargantua</button>
+          <button type="button" class="ctrl-btn active" data-cam="schwarzschild" data-term="schwarzschild-lensing">Schwarzschild</button>
           <button type="button" class="ctrl-btn" data-cam="jwst" data-term="jwst-sgra">JWST Sgr A*</button>
-          <button type="button" class="ctrl-btn" data-cam="centaurus" data-term="centaurus">Centaurus 3D</button>
+          <button type="button" class="ctrl-btn" data-cam="centaurus" data-term="centaurus">Centaurus A</button>
           <button type="button" class="ctrl-btn" data-cam="dive" data-term="dive">Dive</button>
           <button type="button" class="ctrl-btn" data-cam="top">Top</button>
         </div>
@@ -390,131 +391,349 @@
         <div class="doc-band doc-band-dark">
           <div class="doc-band-inner">
             <header class="doc-hero">
-              <p class="doc-kicker mono">RELATIVISTIC ASTROPHYSICS &middot; STRICT SI DERIVATION</p>
+              <p class="doc-kicker mono">RELATIVISTIC ASTROPHYSICS &middot; STRICT SI DERIVATION &amp; EMPIRICAL BENCHMARKS</p>
               <h1 id="physics-modal-title" class="doc-title">Earth vs. a Schwarzschild Black Hole: Mathematical Proofs &amp; Governing Equations</h1>
-              <p class="doc-deck">Every number displayed in this simulation is computed offline in strict SI units using exact General Relativity metrics, Newton&ndash;Einstein tidal differentials, and fourth-order Runge&ndash;Kutta null geodesics.</p>
+              <p class="doc-deck">Every value in this exhibition is computed offline in strict SI units (m, kg, s) from official CODATA 2022 / IAU 2015 physical constants, exact Schwarzschild metric components, fourth-order Runge&ndash;Kutta null geodesics, and peer-reviewed astronomical black hole masses.</p>
               <div class="doc-meta-strip mono">
-                <span>ACTIVE MODEL: <strong id="proof-active-mass">10 M&#9737;</strong></span>
-                <span>CONSTANTS: G = 6.6743&times;10<sup>&minus;11</sup> &middot; c = 299,792,458 m/s</span>
-                <span>MODULE: physics_formulas.py</span>
+                <span>ACTIVE MODEL: <strong id="proof-active-mass">10 M&#9737; &middot; R&#x209B; = 29.53 km</strong></span>
+                <span>G = <strong>6.67430 &times; 10<sup>&minus;11</sup> m&sup3;&middot;kg<sup>&minus;1</sup>&middot;s<sup>&minus;2</sup></strong></span>
+                <span>c = <strong>299,792,458 m&middot;s<sup>&minus;1</sup></strong></span>
+                <span>M<sub>&#9737;</sub> = <strong>1.98847 &times; 10<sup>30</sup> kg</strong></span>
               </div>
             </header>
 
+            <!-- SECTION 01 -->
             <section class="doc-section">
-              <div class="doc-section-label mono">SECTION 01 &middot; EVENT HORIZON SCALE</div>
-              <h2 class="doc-h2">Schwarzschild Radius</h2>
-              <p class="doc-lead">The Schwarzschild radius defines the spherical boundary at which escape velocity reaches the speed of light. It scales strictly linearly with mass — compressing Earth to a black hole would shrink it to an 8.87 mm marble.</p>
-              <div class="doc-equation-white" aria-label="R sub s equals 2 G M divided by c squared">
-                <span class="math-expr">
-                  <span class="math-sym"><var>R</var><sub>s</sub></span>
-                  <span class="math-op">=</span>
-                  <span class="math-frac">
-                    <span class="math-num">2<var>G</var><var>M</var></span>
-                    <span class="math-den"><var>c</var><sup>2</sup></span>
+              <div class="doc-section-label mono">SECTION 01 &middot; EVENT HORIZON &amp; CHARACTERISTIC RADII</div>
+              <h2 class="doc-h2">Schwarzschild Radius, Photon Sphere &amp; ISCO</h2>
+              <p class="doc-lead">Derived by Karl Schwarzschild (1916), the Event Horizon radius <em>R</em><sub>s</sub> defines the spherical coordinate boundary where escape velocity reaches the speed of light <em>c</em>. Characteristic relativistic orbits scale strictly linearly with mass <em>M</em> — compressing all 5.9722 &times; 10<sup>24</sup> kg of Planet Earth inside its own horizon would shrink it to an 8.87 mm marble.</p>
+
+              <div class="doc-eq-card">
+                <div class="doc-eq-head mono">
+                  <span>EQ. 01 &middot; SCHWARZSCHILD METRIC RADII</span>
+                  <span>Schwarzschild (1916)</span>
+                </div>
+                <div class="doc-equation-white" aria-label="R sub s equals 2 G M divided by c squared; r photon equals 3 halves R sub s; r ISCO equals 3 R sub s">
+                  <span class="math-expr">
+                    <span class="math-sym"><var>R</var><sub>s</sub></span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">2<var>G</var><var>M</var></span>
+                      <span class="math-den"><var>c</var><sup>2</sup></span>
+                    </span>
+                    <span class="math-sep-bar" aria-hidden="true"></span>
+                    <span class="math-sym"><var>r</var><sub>ph</sub></span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">3</span>
+                      <span class="math-den">2</span>
+                    </span>
+                    <span class="math-sym"><var>R</var><sub>s</sub></span>
+                    <span class="math-sep-bar" aria-hidden="true"></span>
+                    <span class="math-sym"><var>r</var><sub>ISCO</sub></span>
+                    <span class="math-op">=</span>
+                    <span class="math-sym">3<var>R</var><sub>s</sub></span>
                   </span>
-                </span>
+                </div>
+                <dl class="doc-eq-where">
+                  <div><dt class="mono">M</dt><dd>Gravitating mass in kilograms (<em>M</em><sub>&oplus;</sub> = 5.9722 &times; 10<sup>24</sup> kg; 1 <em>M</em><sub>&#9737;</sub> = 1.98847 &times; 10<sup>30</sup> kg)</dd></div>
+                  <div><dt class="mono">r<sub>ph</sub>, r<sub>ISCO</sub></dt><dd>Unstable circular photon-orbit sphere (1.5 <em>R</em><sub>s</sub>) and Innermost Stable Circular Orbit for matter (3.0 <em>R</em><sub>s</sub>)</dd></div>
+                </dl>
               </div>
-              <div class="doc-kv-table" id="proof-rs"></div>
-              <p class="doc-footnote">SI constants: G = 6.67430&times;10<sup>&minus;11</sup> m&sup3;kg<sup>&minus;1</sup>s<sup>&minus;2</sup>, c = 299,792,458 m/s, M<sub>&#9737;</sub> = 1.98847&times;10<sup>30</sup> kg.</p>
+
+              <div class="doc-kv-block">
+                <div class="doc-kv-head mono">
+                  <span>BENCHMARK / BOUNDARY</span>
+                  <span>FORMULA</span>
+                  <span>COMPUTED SI VALUE</span>
+                </div>
+                <div class="doc-kv-table" id="proof-rs"></div>
+              </div>
             </section>
 
+            <!-- SECTION 02 -->
             <section class="doc-section">
               <div class="doc-section-label mono">SECTION 02 &middot; GRAVITY &amp; SPAGHETTIFICATION</div>
-              <h2 class="doc-h2">Gravitational Pull &amp; Radial Tidal Shear</h2>
-              <p class="doc-lead">While gravitational acceleration falls as 1/r&sup2;, the tidal stretching differential across a 2-meter body scales as 1/r&sup3;. Crossing inside the Innermost Stable Circular Orbit (ISCO, 3 R<sub>s</sub>) subjects matter to violent radial spaghettification.</p>
-              <div class="doc-equation-white" aria-label="g equals G M over r squared, and delta a equals 2 G M over r cubed times delta r">
-                <span class="math-expr">
-                  <span class="math-sym"><var>g</var>(<var>r</var>)</span>
-                  <span class="math-op">=</span>
-                  <span class="math-frac">
-                    <span class="math-num"><var>G</var><var>M</var></span>
-                    <span class="math-den"><var>r</var><sup>2</sup></span>
+              <h2 class="doc-h2">Gravitational Field Strength &amp; Radial Tidal Shear</h2>
+              <p class="doc-lead">While gravitational acceleration falls inversely with distance squared (<em>r</em><sup>&minus;2</sup>), the radial tidal stretching differential &Delta;<em>a</em> across a body of length &Delta;<em>r</em> = 2.0 m scales with the inverse cube (<em>r</em><sup>&minus;3</sup>). Crossing inside the ISCO (3 <em>R</em><sub>s</sub>) of a stellar-mass black hole subjects matter to millions of <em>g</em> of head-to-foot spaghettification.</p>
+
+              <div class="doc-eq-card">
+                <div class="doc-eq-head mono">
+                  <span>EQ. 02 &middot; GRAVITATIONAL ACCELERATION &amp; TIDAL GRADIENT</span>
+                  <span>1 / r&sup2; Field vs. 1 / r&sup3; Shear</span>
+                </div>
+                <div class="doc-equation-white" aria-label="g of r equals G M over r squared, and delta a of r equals 2 G M over r cubed times delta r">
+                  <span class="math-expr">
+                    <span class="math-sym"><var>g</var>(<var>r</var>)</span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num"><var>G</var><var>M</var></span>
+                      <span class="math-den"><var>r</var><sup>2</sup></span>
+                    </span>
+                    <span class="math-sep-bar" aria-hidden="true"></span>
+                    <span class="math-sym">&Delta;<var>a</var>(<var>r</var>)</span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">2<var>G</var><var>M</var></span>
+                      <span class="math-den"><var>r</var><sup>3</sup></span>
+                    </span>
+                    <span class="math-sym">&Delta;<var>r</var></span>
                   </span>
-                  <span class="math-sep-bar" aria-hidden="true"></span>
-                  <span class="math-sym">&Delta;<var>a</var></span>
-                  <span class="math-op">=</span>
-                  <span class="math-frac">
-                    <span class="math-num">2<var>G</var><var>M</var></span>
-                    <span class="math-den"><var>r</var><sup>3</sup></span>
-                  </span>
-                  <span class="math-sym">&thinsp;&Delta;<var>r</var></span>
-                </span>
+                </div>
+                <dl class="doc-eq-where">
+                  <div><dt class="mono">r</dt><dd>Radial coordinate distance from the center of mass [m] (<em>R</em><sub>&oplus;</sub> = 6.371 &times; 10<sup>6</sup> m at Earth's surface)</dd></div>
+                  <div><dt class="mono">&Delta;r, g<sub>&oplus;</sub></dt><dd>Test-body length &Delta;<em>r</em> = 2.00 m; standard terrestrial gravity reference 1 <em>g</em> = 9.81 m&middot;s<sup>&minus;2</sup></dd></div>
+                </dl>
               </div>
-              <div class="doc-kv-table" id="proof-grav"></div>
+
+              <div class="doc-kv-block">
+                <div class="doc-kv-head mono">
+                  <span>OBSERVABLE</span>
+                  <span>EVALUATION POINT</span>
+                  <span>COMPUTED SI VALUE</span>
+                </div>
+                <div class="doc-kv-table" id="proof-grav"></div>
+              </div>
             </section>
 
+            <!-- SECTION 03 -->
             <section class="doc-section">
               <div class="doc-section-label mono">SECTION 03 &middot; ESCAPE BARRIER</div>
               <h2 class="doc-h2">Escape Velocity &amp; The Speed-of-Light Horizon</h2>
-              <p class="doc-lead">Expressed as a fraction of the Schwarzschild radius, escape velocity is independent of mass. At 2 R<sub>s</sub> an object already requires 70.71% of light speed; at 1 R<sub>s</sub> even photons cannot escape.</p>
-              <div class="doc-equation-white" aria-label="v escape of r equals square root of 2 G M over r equals c times square root of R sub s over r">
-                <span class="math-expr">
-                  <span class="math-sym"><var>v</var><sub>esc</sub>(<var>r</var>)</span>
-                  <span class="math-op">=</span>
-                  <span class="math-sqrt">
-                    <span class="math-rad">&radic;</span><span class="math-radicand">
-                      <span class="math-frac">
-                        <span class="math-num">2<var>G</var><var>M</var></span>
-                        <span class="math-den"><var>r</var></span>
+              <p class="doc-lead">Expressed in dimensionless horizon units <em>q</em> = <em>r</em> / <em>R</em><sub>s</sub>, escape velocity depends solely on <em>q</em> and is invariant across all black hole masses. At 2.0 <em>R</em><sub>s</sub>, escaping requires 70.71% of light speed; at 1.0 <em>R</em><sub>s</sub>, escape velocity equals <em>c</em>, trapping even light.</p>
+
+              <div class="doc-eq-card">
+                <div class="doc-eq-head mono">
+                  <span>EQ. 03 &middot; RELATIVISTIC HORIZON ESCAPE VELOCITY</span>
+                  <span>Scale-Invariant in q = r / R&#x209B;</span>
+                </div>
+                <div class="doc-equation-white" aria-label="v escape of r equals square root of 2 G M over r equals c times square root of R sub s over r">
+                  <span class="math-expr">
+                    <span class="math-sym"><var>v</var><sub>esc</sub>(<var>r</var>)</span>
+                    <span class="math-op">=</span>
+                    <span class="math-sqrt">
+                      <svg class="math-rad-svg" viewBox="0 0 18 44" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M1 25 L5.5 22 L10.5 41 L17.4 0.9 L18 0.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+                      </svg>
+                      <span class="math-radicand">
+                        <span class="math-frac">
+                          <span class="math-num">2<var>G</var><var>M</var></span>
+                          <span class="math-den"><var>r</var></span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="math-op">=</span>
+                    <span class="math-sym"><var>c</var></span>
+                    <span class="math-sqrt">
+                      <svg class="math-rad-svg" viewBox="0 0 18 44" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M1 25 L5.5 22 L10.5 41 L17.4 0.9 L18 0.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+                      </svg>
+                      <span class="math-radicand">
+                        <span class="math-frac">
+                          <span class="math-num"><var>R</var><sub>s</sub></span>
+                          <span class="math-den"><var>r</var></span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num"><var>c</var></span>
+                      <span class="math-den">
+                        <span class="math-sqrt math-sqrt-inline">
+                          <svg class="math-rad-svg" viewBox="0 0 16 28" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M1 16 L4.5 14 L8.8 26 L15.4 0.9 L16 0.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+                          </svg>
+                          <span class="math-radicand"><var>q</var></span>
+                        </span>
                       </span>
                     </span>
                   </span>
-                  <span class="math-op">=</span>
-                  <span class="math-sym"><var>c</var>&thinsp;</span><span class="math-sqrt">
-                    <span class="math-rad">&radic;</span><span class="math-radicand">
-                      <span class="math-frac">
-                        <span class="math-num"><var>R</var><sub>s</sub></span>
-                        <span class="math-den"><var>r</var></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                </div>
+                <dl class="doc-eq-where">
+                  <div><dt class="mono">q = r / R<sub>s</sub></dt><dd>Dimensionless radial distance in multiples of the Schwarzschild radius (<em>q</em> = 1 defines the Event Horizon)</dd></div>
+                  <div><dt class="mono">c</dt><dd>Exact vacuum speed of light <em>c</em> = 299,792,458 m&middot;s<sup>&minus;1</sup> (299,792.458 km&middot;s<sup>&minus;1</sup>)</dd></div>
+                </dl>
               </div>
-              <div class="doc-kv-table" id="proof-vesc"></div>
+
+              <div class="doc-kv-block">
+                <div class="doc-kv-head mono">
+                  <span>LAUNCH LOCATION</span>
+                  <span>HORIZON RATIO</span>
+                  <span>ESCAPE VELOCITY</span>
+                </div>
+                <div class="doc-kv-table" id="proof-vesc"></div>
+              </div>
             </section>
 
-            <section class="doc-section doc-section-last">
+            <!-- SECTION 04 -->
+            <section class="doc-section">
               <div class="doc-section-label mono">SECTION 04 &middot; GENERAL RELATIVITY CLOCK COMPARISON</div>
               <h2 class="doc-h2">Schwarzschild Gravitational Time Dilation</h2>
-              <p class="doc-lead">Every observer feels their own wristwatch tick normally at 1 s/s. The discrepancy appears when comparing a stationary clock deep inside a curved spacetime well against a distant reference clock. Any input with r &le; R<sub>s</sub> is rejected.</p>
-              <div class="doc-equation-white" aria-label="d tau over d t equals square root of 1 minus R sub s over r equals square root of 1 minus 1 over q, where q equals r over R sub s greater than 1">
-                <span class="math-expr">
-                  <span class="math-frac">
-                    <span class="math-num">d<var>&tau;</var></span>
-                    <span class="math-den">d<var>t</var></span>
-                  </span>
-                  <span class="math-op">=</span>
-                  <span class="math-sqrt">
-                    <span class="math-rad">&radic;</span><span class="math-radicand">
-                      1 <span class="math-op">&minus;</span>
-                      <span class="math-frac">
-                        <span class="math-num"><var>R</var><sub>s</sub></span>
-                        <span class="math-den"><var>r</var></span>
+              <p class="doc-lead">Every local observer measures their own wristwatch ticking normally at 1 s/s. Comparing proper time d<em>&tau;</em> on a stationary clock hovering at <em>r</em> &gt; <em>R</em><sub>s</sub> against coordinate time d<em>t</em> far from the gravitational well reveals gravitational time dilation — confirmed experimentally by Pound&ndash;Rebka (1960), GPS satellites (Ashby 2003), and ESO GRAVITY tracking star S2 around Sagittarius A* (2018).</p>
+
+              <div class="doc-eq-card">
+                <div class="doc-eq-head mono">
+                  <span>EQ. 04 &middot; PROPER-TO-COORDINATE CLOCK RATE</span>
+                  <span>Stationary Observer (r &gt; R&#x209B;)</span>
+                </div>
+                <div class="doc-equation-white" aria-label="d tau over d t equals square root of 1 minus R sub s over r equals square root of 1 minus 1 over q, for q greater than 1">
+                  <span class="math-expr">
+                    <span class="math-frac">
+                      <span class="math-num">d<var>&tau;</var></span>
+                      <span class="math-den">d<var>t</var></span>
+                    </span>
+                    <span class="math-op">=</span>
+                    <span class="math-sqrt">
+                      <svg class="math-rad-svg" viewBox="0 0 18 44" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M1 25 L5.5 22 L10.5 41 L17.4 0.9 L18 0.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+                      </svg>
+                      <span class="math-radicand">
+                        1 <span class="math-op">&minus;</span>
+                        <span class="math-frac">
+                          <span class="math-num"><var>R</var><sub>s</sub></span>
+                          <span class="math-den"><var>r</var></span>
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  <span class="math-op">=</span>
-                  <span class="math-sqrt">
-                    <span class="math-rad">&radic;</span><span class="math-radicand">
-                      1 <span class="math-op">&minus;</span>
-                      <span class="math-frac">
-                        <span class="math-num">1</span>
-                        <span class="math-den"><var>q</var></span>
+                    <span class="math-op">=</span>
+                    <span class="math-sqrt">
+                      <svg class="math-rad-svg" viewBox="0 0 18 44" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M1 25 L5.5 22 L10.5 41 L17.4 0.9 L18 0.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+                      </svg>
+                      <span class="math-radicand">
+                        1 <span class="math-op">&minus;</span>
+                        <span class="math-frac">
+                          <span class="math-num">1</span>
+                          <span class="math-den"><var>q</var></span>
+                        </span>
                       </span>
                     </span>
+                    <span class="math-cond">(for <var>q</var> = <var>r</var> / <var>R</var><sub>s</sub> &gt; 1)</span>
                   </span>
-                  <span class="math-cond">,&nbsp;&nbsp; <var>q</var> = <var>r</var> / <var>R</var><sub>s</sub> &gt; 1</span>
-                </span>
+                </div>
+                <dl class="doc-eq-where">
+                  <div><dt class="mono">d&tau;, dt</dt><dd>Proper time interval d<em>&tau;</em> on hovering clock at radius <em>r</em> versus distant coordinate interval d<em>t</em> (<em>r</em> &rarr; &infin;)</dd></div>
+                  <div><dt class="mono">r &le; R<sub>s</sub> Guard</dt><dd>Any stationary input with <em>r</em> &le; <em>R</em><sub>s</sub> (<em>q</em> &le; 1) is physically forbidden and rejected by the SI engine</dd></div>
+                </dl>
               </div>
+
               <div class="doc-two-col">
                 <div class="doc-col">
-                  <h3 class="doc-h3">On Earth's Surface (r = 6,371 km)</h3>
+                  <h3 class="doc-h3">On Planet Earth (r = 6,371 km)</h3>
                   <div class="doc-kv-table" id="proof-time-earth"></div>
                 </div>
                 <div class="doc-col">
-                  <h3 class="doc-h3">Hovering Near Black Hole (<span id="proof-mass-lbl">10 M&#9737;</span>)</h3>
+                  <h3 class="doc-h3">Near Black Hole (<span id="proof-mass-lbl">10 M&#9737;</span>)</h3>
                   <div class="doc-kv-table" id="proof-time-bh"></div>
                 </div>
+              </div>
+            </section>
+
+            <!-- SECTION 05 -->
+            <section class="doc-section">
+              <div class="doc-section-label mono">SECTION 05 &middot; RELATIVISTIC OPTICS &amp; BLACK HOLE SHADOW</div>
+              <h2 class="doc-h2">Null Geodesics, Critical Shadow &amp; Luminet Accretion Lensing</h2>
+              <p class="doc-lead">Photons follow null geodesics governed by Binet's relativistic orbit equation (integrated via 4th-order Runge&ndash;Kutta in Chapter 05 and GPU ray-marching in Chapter 06). Light rays with impact parameter <em>b</em> &lt; <em>b</em><sub>crit</sub> = (3&radic;3 / 2)<em>R</em><sub>s</sub> &approx; 2.598 <em>R</em><sub>s</sub> plunge into the horizon, casting the dark shadow imaged by the Event Horizon Telescope in M87* (2019) and Sagittarius A* (2022), while curving far-side accretion emission over the shadow (Luminet 1979).</p>
+
+              <div class="doc-eq-card">
+                <div class="doc-eq-head mono">
+                  <span>EQ. 05 &middot; NULL GEODESIC, APPARENT SHADOW &amp; DOPPLER FACTOR</span>
+                  <span>Luminet (1979) &middot; EHT (2019, 2022)</span>
+                </div>
+                <div class="doc-equation-white" aria-label="d squared u over d phi squared plus u equals 3 halves R sub s u squared; b critical equals 3 square root of 3 over 2 times R sub s; delta theta weak equals 4 G M over c squared b">
+                  <span class="math-expr">
+                    <span class="math-frac">
+                      <span class="math-num">d<sup>2</sup><var>u</var></span>
+                      <span class="math-den">d<var>&phi;</var><sup>2</sup></span>
+                    </span>
+                    <span class="math-op">+</span>
+                    <span class="math-sym"><var>u</var></span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">3</span>
+                      <span class="math-den">2</span>
+                    </span>
+                    <span class="math-sym"><var>R</var><sub>s</sub><var>u</var><sup>2</sup></span>
+                    <span class="math-sep-bar" aria-hidden="true"></span>
+                    <span class="math-sym"><var>b</var><sub>crit</sub></span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">
+                        3
+                        <span class="math-sqrt math-sqrt-inline">
+                          <svg class="math-rad-svg" viewBox="0 0 16 28" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M1 16 L4.5 14 L8.8 26 L15.4 0.9 L16 0.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+                          </svg>
+                          <span class="math-radicand">3</span>
+                        </span>
+                      </span>
+                      <span class="math-den">2</span>
+                    </span>
+                    <span class="math-sym"><var>R</var><sub>s</sub></span>
+                    <span class="math-sep-bar" aria-hidden="true"></span>
+                    <span class="math-sym">&Delta;<var>&theta;</var><sub>weak</sub></span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">4<var>G</var><var>M</var></span>
+                      <span class="math-den"><var>c</var><sup>2</sup><var>b</var></span>
+                    </span>
+                  </span>
+                </div>
+                <dl class="doc-eq-where">
+                  <div><dt class="mono">u = 1 / r</dt><dd>Inverse radial coordinate along equatorial photon trajectory <em>u</em>(<em>&phi;</em>); weak-field limit yields Einstein angle 2<em>R</em><sub>s</sub> / <em>b</em></dd></div>
+                  <div><dt class="mono">b<sub>crit</sub> &approx; 2.598 R<sub>s</sub></dt><dd>Apparent lensed shadow radius (2.5981 &times; larger than <em>R</em><sub>s</sub> due to strong-field photon capture at 1.5 <em>R</em><sub>s</sub>)</dd></div>
+                </dl>
+              </div>
+
+              <div class="doc-kv-block">
+                <div class="doc-kv-head mono">
+                  <span>OPTICAL / EHT OBSERVABLE</span>
+                  <span>RELATION</span>
+                  <span>COMPUTED / OBSERVED VALUE</span>
+                </div>
+                <div class="doc-kv-table" id="proof-optics"></div>
+              </div>
+            </section>
+
+            <!-- SECTION 06 -->
+            <section class="doc-section doc-section-last">
+              <div class="doc-section-label mono">SECTION 06 &middot; INVERSE-SQUARE MASS SCALING ACROSS REAL BLACK HOLES</div>
+              <h2 class="doc-h2">Why Stellar Horizons Shred Stars While Supermassive Horizons Are Gentle</h2>
+              <p class="doc-lead">Substituting <em>r</em> = <em>qR</em><sub>s</sub> = 2<em>qGM</em> / <em>c</em><sup>2</sup> into the tidal gradient equation proves that horizon-scale tidal shear drops as 1 / <em>M</em><sup>2</sup>. Consequently, stellar-mass black holes (<strong>Gaia BH1</strong>, <strong>Cygnus X-1</strong>, <strong>Gaia BH3</strong>, <strong>GW150914</strong>) exert millions of <em>g</em> across 2 meters at 2 <em>R</em><sub>s</sub>, whereas supermassive black holes (<strong>M87*</strong>, <strong>Holm 15A*</strong>) have milder horizon tides than Earth's surface.</p>
+
+              <div class="doc-eq-card">
+                <div class="doc-eq-head mono">
+                  <span>EQ. 06 &middot; HORIZON TIDAL SCALING LAW (AT r = 2 R&#x209B;)</span>
+                  <span>&Delta;a(2 R&#x209B;) &prop; 1 / M&sup2;</span>
+                </div>
+                <div class="doc-equation-white" aria-label="delta a at 2 R sub s equals c to the sixth power times delta r divided by 32 G squared M squared">
+                  <span class="math-expr">
+                    <span class="math-sym">&Delta;<var>a</var>(2<var>R</var><sub>s</sub>)</span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num">2<var>G</var><var>M</var>&thinsp;&Delta;<var>r</var></span>
+                      <span class="math-den">(2<var>R</var><sub>s</sub>)<sup>3</sup></span>
+                    </span>
+                    <span class="math-op">=</span>
+                    <span class="math-frac">
+                      <span class="math-num"><var>c</var><sup>6</sup>&thinsp;&Delta;<var>r</var></span>
+                      <span class="math-den">32<var>G</var><sup>2</sup><var>M</var><sup>2</sup></span>
+                    </span>
+                    <span class="math-cond">&prop;&nbsp; <var>M</var><sup>&minus;2</sup></span>
+                  </span>
+                </div>
+                <dl class="doc-eq-where">
+                  <div><dt class="mono">M<sup>&minus;2</sup> Law</dt><dd>Increasing mass by 10<sup>9</sup>&times; (from 6.5 <em>M</em><sub>&#9737;</sub> to M87* at 6.5 &times; 10<sup>9</sup> <em>M</em><sub>&#9737;</sub>) reduces 2 <em>R</em><sub>s</sub> tidal shear by 10<sup>18</sup>&times;</dd></div>
+                </dl>
+              </div>
+
+              <div class="doc-kv-block">
+                <div class="doc-kv-head mono">
+                  <span>VERIFIED OBJECT &amp; PAPER</span>
+                  <span>HORIZON R<sub>s</sub></span>
+                  <span>2 m TIDAL SHEAR AT 2 R<sub>s</sub></span>
+                </div>
+                <div class="doc-kv-table" id="proof-real-bhs"></div>
               </div>
             </section>
           </div>
@@ -528,25 +747,33 @@
             <header class="doc-hero">
               <p class="doc-kicker mono">EMPIRICAL ASTROPHYSICS &middot; PRIMARY LITERATURE &amp; OBSERVATIONAL BENCHMARKS</p>
               <h1 class="doc-title">Observational Evidence &amp; Peer-Reviewed Research Archive</h1>
-              <p class="doc-deck">Verified measurements from NASA's James Webb Space Telescope, the Event Horizon Telescope, LIGO/Virgo, ESO GRAVITY, Gaia, and Earth-based relativity experiments — linked directly to primary DOI and arXiv publications.</p>
+              <p class="doc-deck">Officially published measurements from NASA's James Webb Space Telescope, the Event Horizon Telescope, LIGO/Virgo, ESO GRAVITY, ESA Gaia, VLBA, VLT/MUSE, and terrestrial relativity experiments — linked directly to primary DOI, arXiv, and NASA/ADS publications.</p>
             </header>
 
-            <section id="research-spotlight" class="doc-feature" hidden></section>
+            <section id="research-spotlight" class="doc-feature doc-section" hidden></section>
 
             <section class="doc-section">
-              <div class="doc-section-label mono">OBSERVATIONAL CATALOG &middot; LIVE SI ENGINE</div>
+              <div class="doc-section-label mono">OBSERVATIONAL CATALOG &middot; 10 VERIFIED OBJECTS &middot; LIVE SI ENGINE</div>
               <h2 class="doc-h2">Real Observed Black Holes vs. Planet Earth</h2>
-              <p class="doc-lead">Every Event Horizon radius, orbital gravity, and tidal differential below is computed directly from published astronomical masses using our SI physics engine. Click any benchmark to load it live into the 3D simulation.</p>
+              <p class="doc-lead">Every Event Horizon radius, 2 <em>R</em><sub>s</sub> gravitational field, and 2-meter radial tidal differential below is computed in strict SI units directly from peer-reviewed astronomical masses. Click any benchmark action to load it into the simulation.</p>
               <div class="doc-table-wrap">
                 <table class="doc-table" aria-label="Real observed black holes compared to Earth">
+                  <colgroup>
+                    <col class="col-obj">
+                    <col class="col-mass">
+                    <col class="col-rs">
+                    <col class="col-grav">
+                    <col class="col-tide">
+                    <col class="col-act">
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th class="col-obj">Object</th>
-                      <th class="col-num">Observed Mass</th>
-                      <th class="col-num">Horizon R<sub>s</sub></th>
-                      <th class="col-num">Gravity (2 R<sub>s</sub>)</th>
-                      <th class="col-num">2 m Tidal Shear</th>
-                      <th class="col-act">Source &amp; Action</th>
+                      <th scope="col" class="th-left">Object &amp; Context</th>
+                      <th scope="col" class="th-right">Observed Mass</th>
+                      <th scope="col" class="th-right">Horizon R<sub>s</sub></th>
+                      <th scope="col" class="th-right">Gravity (2 R<sub>s</sub>)</th>
+                      <th scope="col" class="th-right">2 m Tidal Shear</th>
+                      <th scope="col" class="th-left">Citation &amp; Action</th>
                     </tr>
                   </thead>
                   <tbody id="research-benchmarks">
@@ -557,7 +784,7 @@
             </section>
 
             <section class="doc-section doc-section-last">
-              <div class="doc-section-label mono">PRIMARY BIBLIOGRAPHY &middot; 11 PEER-REVIEWED SOURCES</div>
+              <div id="research-bib-count" class="doc-section-label mono">PRIMARY BIBLIOGRAPHY &middot; 16 PEER-REVIEWED SOURCES</div>
               <h2 class="doc-h2">Research Papers &amp; Direct Links</h2>
               <ol id="research-papers" class="doc-bib-list"></ol>
             </section>
@@ -572,7 +799,7 @@
             <header class="doc-hero">
               <p class="doc-kicker mono">REPRODUCIBLE COMPUTATION &middot; PYTHON SI MODULE</p>
               <h1 class="doc-title">physics_formulas.py</h1>
-              <p class="doc-deck">Standalone, zero-dependency Python equations powering all Schwarzschild radius, escape velocity, tidal shear, and gravitational time dilation calculations in this exhibition.</p>
+              <p class="doc-deck">Standalone, zero-dependency Python module implementing all CODATA 2022 / IAU constants, Schwarzschild horizon equations, escape velocity, tidal shear, gravitational time dilation, and verified observational black hole benchmarks.</p>
             </header>
 
             <div class="doc-code-bar mono">
@@ -597,7 +824,7 @@
     <div id="glossary-tip-fact" class="glossary-tip-fact mono" hidden></div>
   </div>
 
-  <script src="/gargantua3d.js" defer></script>
+  <script src="/schwarzschild3d.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

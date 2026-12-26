@@ -91,11 +91,42 @@
       .join("\n");
   }
 
+  function formatSciHtml(val, unit = "", decimals = 2) {
+    if (!Number.isFinite(val)) return "&mdash;";
+    if (val === 0) return `0${unit}`;
+    const abs = Math.abs(val);
+    const exp = Math.floor(Math.log10(abs));
+    const mant = val / Math.pow(10, exp);
+    const expStr = exp < 0 ? `&minus;${Math.abs(exp)}` : `${exp}`;
+    return `${mant.toFixed(decimals)} &times; 10<sup>${expStr}</sup>${unit}`;
+  }
+
+  function formatDossierGHtml(val, unit = " g") {
+    if (!Number.isFinite(val)) return "&mdash;";
+    const abs = Math.abs(val);
+    if (abs >= 1e12 || abs < 0.01) return formatSciHtml(val, unit, 2);
+    if (abs >= 1e9) return `${(val / 1e9).toFixed(2)} &times; 10<sup>9</sup>${unit}`;
+    if (abs >= 1e6) return `${(val / 1e6).toFixed(2)} &times; 10<sup>6</sup>${unit}`;
+    if (abs >= 1e3) return `${val.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${unit}`;
+    return `${val.toFixed(2)}${unit}`;
+  }
+
   function calcRowsHtml(rows) {
     return rows
-      .map(([label, val]) =>
-        `<div class="doc-kv-row"><span class="doc-kv-label">${label}</span><span class="doc-kv-val">${val}</span></div>`
-      )
+      .map((row) => {
+        if (row.length === 3) {
+          const [label, expr, val] = row;
+          return (
+            `<div class="doc-kv-row doc-kv-row-3">` +
+            `<span class="doc-kv-label">${label}</span>` +
+            `<span class="doc-kv-expr mono">${expr}</span>` +
+            `<span class="doc-kv-val">${val}</span>` +
+            `</div>`
+          );
+        }
+        const [label, val] = row;
+        return `<div class="doc-kv-row"><span class="doc-kv-label">${label}</span><span class="doc-kv-val">${val}</span></div>`;
+      })
       .join("");
   }
 
@@ -104,7 +135,7 @@
   // -------------------------------------------------------------------------
   const assets = {
     earth: { img: new Image(), ready: false },
-    gargantua: { img: new Image(), ready: false },
+    schwarzschild: { img: new Image(), ready: false },
   };
   function loadAsset(slot, src) {
     slot.img.onload = () => { slot.ready = true; };
@@ -238,9 +269,9 @@
     },
     6: {
       eyebrow: "CHAPTER 06 / 06 · INTERACTIVE 3D WEBGL",
-      title: "Gargantua, JWST Sgr A* & Centaurus 3D",
+      title: "Schwarzschild, JWST Sgr A* & Centaurus A",
       subtitle: () =>
-        "100% procedural 3D Schwarzschild ray-marching — magnetic reconnection flares, volumetric polar jets & lensed galactic core.",
+        "100% procedural 3D Schwarzschild geodesic ray-marching — Luminet accretion lensing, JWST 2025 flares & EHT Centaurus A jets.",
     },
   };
 
@@ -645,41 +676,47 @@
       desc: "A planet-wide network of radio telescopes that captured the first direct image of a black hole's glowing relativistic shadow in galaxy M87 — weighing 6.5 billion Suns.",
       fact: "First image published in 2019 · Distance: 55 million light-years.",
     },
-    gargantua: {
-      tag: "3D VISUALIZATION",
-      title: "Gargantua View",
-      desc: "The classic cinematic black hole geometry popularized by physicist Kip Thorne and Interstellar — showing how gravity bends light from the back of the disk over and under the shadow.",
-      fact: "Rendered live pixel-by-pixel via GPU Schwarzschild ray-marching.",
+    "schwarzschild-lensing": {
+      tag: "RELATIVISTIC LENSING",
+      title: "Schwarzschild Accretion Lensing (Luminet 1979)",
+      desc: "Extreme spacetime curvature bends light from the far side of the accretion disk above and below the black hole shadow, while relativistic Doppler beaming brightens plasma orbiting toward the observer.",
+      fact: "First derived by J.-P. Luminet (1979, A&A 75, 228) · Visualized by NASA GSFC (2019).",
     },
     "jwst-sgra": {
       tag: "MILKY WAY CORE",
       title: "Sagittarius A* (Sgr A*)",
-      desc: "The supermassive black hole sitting at the very center of our own Milky Way galaxy, weighing 4.3 million Suns and flickering continuously with magnetic flares.",
-      fact: "Distance from Earth: ~26,670 light-years.",
+      desc: "The supermassive black hole at the center of our Milky Way galaxy, weighing 4.297 million Suns (GRAVITY 2022; EHT 2022) and flickering continuously with near-infrared flares.",
+      fact: "Distance: 8,277 pc (~27,000 ly) · Shadow ring: 51.8 ± 2.3 μas.",
     },
     centaurus: {
       tag: "ACTIVE GALAXY",
-      title: "Centaurus A 3D",
-      desc: "A nearby supermassive black hole (55 million M☉) famous for its towering twin relativistic polar jets and glowing sapphire-and-amber radio lobes.",
-      fact: "Distance from Earth: ~12 million light-years.",
+      title: "Centaurus A (5.5 × 10⁷ M☉)",
+      desc: "The nearest radio-loud active supermassive black hole, imaged by the Event Horizon Telescope at 228 GHz with magnetically collimated, edge-brightened relativistic bipolar jets.",
+      fact: "Distance: 3.8 Mpc (~12.4M ly) · Janssen et al. (2021, Nature Astronomy).",
     },
     "gaia-bh1": {
       tag: "REAL BLACK HOLE",
-      title: "Gaia BH1 (9.62 M☉)",
-      desc: "One of the closest known stellar-mass black holes to Earth, discovered by ESA's Gaia space telescope tracking the wobble of its Sun-like companion star.",
-      fact: "Horizon Rₛ = 28.4 km  ·  Distance: ~1,560 light-years.",
+      title: "Gaia BH1 (9.62 ± 0.18 M☉)",
+      desc: "The closest known dormant stellar-mass black hole to Earth, discovered via ESA Gaia DR3 astrometry tracking the 185.6-day orbit of its 0.93 M☉ Sun-like companion star.",
+      fact: "Horizon Rₛ = 28.41 km · Distance: 478 pc (~1,560 ly) · El-Badry et al. (2023).",
     },
     "cygnus-x1": {
       tag: "REAL BLACK HOLE",
-      title: "Cygnus X-1 (21.2 M☉)",
-      desc: "The first widely accepted black hole ever discovered — a powerhouse X-ray source stripping superheated gas from a massive blue supergiant companion star.",
-      fact: "Horizon Rₛ = 62.6 km  ·  Distance: ~7,200 light-years.",
+      title: "Cygnus X-1 (21.2 ± 2.2 M☉)",
+      desc: "The landmark X-ray binary black hole accreting superheated plasma from blue supergiant HDE 226868, refined to 21.2 M☉ via VLBA radio parallax.",
+      fact: "Horizon Rₛ = 62.61 km · Distance: 2.22 kpc (~7,240 ly) · Miller-Jones et al. (2021).",
+    },
+    "gaia-bh3": {
+      tag: "REAL BLACK HOLE",
+      title: "Gaia BH3 (32.70 ± 0.82 M☉)",
+      desc: "The most massive known stellar-origin black hole in the Milky Way, discovered in Gaia astrometry with an ancient metal-poor halo giant companion in an 11.6-year orbit.",
+      fact: "Horizon Rₛ = 96.57 km · Distance: 590.6 pc (~1,926 ly) · Panuzzo et al. (2024).",
     },
     gw150914: {
       tag: "LIGO DISCOVERY",
-      title: "GW150914 (62 M☉)",
-      desc: "The historic black hole created by the very first gravitational-wave collision ever detected by LIGO in 2015, radiating 3 solar masses of pure spacetime ripples.",
-      fact: "Horizon Rₛ = 183 km  ·  Merged from 36 M☉ + 29 M☉ black holes.",
+      title: "GW150914 Remnant (62 ± 4 M☉)",
+      desc: "The black hole formed by the first gravitational-wave merger ever detected by LIGO in 2015 (36 M☉ + 29 M☉), radiating 3.0 M☉c² of pure spacetime ripples.",
+      fact: "Horizon Rₛ = 183.1 km · Distance: 410 Mpc · Abbott et al. (2016, PRL).",
     },
     rk4: {
       tag: "NUMERICAL PHYSICS",
@@ -791,8 +828,12 @@
     ["ISCO", "isco"],
     ["Sagittarius A*", "jwst-sgra"],
     ["Sgr A*", "jwst-sgra"],
-    ["Centaurus 3D", "centaurus"],
-    ["Gargantua", "gargantua"],
+    ["Centaurus A", "centaurus"],
+    ["Gaia BH3", "gaia-bh3"],
+    ["Gaia BH1", "gaia-bh1"],
+    ["Cygnus X-1", "cygnus-x1"],
+    ["GW150914", "gw150914"],
+    ["Luminet", "schwarzschild-lensing"],
     ["M87*", "eht"],
     ["Singularity", "singularity"],
     ["spacetime", "spacetime"],
@@ -831,7 +872,11 @@
         const parent = node.parentElement;
         if (!parent) return NodeFilter.FILTER_REJECT;
         if (GLOSSARY_SKIP_TAGS.has(parent.tagName)) return NodeFilter.FILTER_REJECT;
-        if (parent.closest(".glossary-term, [data-term], .doc-equation-white, .doc-code-viewer, .doc-code-bar")) {
+        if (
+          parent.closest(
+            ".glossary-term, [data-term], .doc-eq-card, .doc-equation-white, .doc-kv-expr, .doc-kv-val, .doc-td-mono, .doc-cite-ref, .doc-code-viewer, .doc-code-bar"
+          )
+        ) {
           return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;
@@ -1198,55 +1243,204 @@
   }
 
   function updateDossierProofs() {
-    const rsKm = calcRsKm(state.massSolar);
+    const M_EARTH_KG = 5.9722e24;
+    const R_EARTH_M = 6.371e6;
+    const AU_KM = 149597870.7;
+
+    const massStr = formatMass(state.massSolar);
     const mKg = state.massSolar * M_SUN;
+    const rsM = (2 * G * mKg) / (C * C);
+    const rsKm = rsM / 1000;
     const rs2Km = 2.0 * rsKm;
-    const r2M = rs2Km * 1000;
-    const g2 = (G * mKg) / (r2M * r2M) / G_EARTH_STD;
-    const tidal2 = ((2 * G * mKg) / (r2M ** 3) * 2.0) / G_EARTH_STD;
+    const r2M = 2.0 * rsM;
+    const r3M = 3.0 * rsM;
+
+    const gEarthSurf = (G * M_EARTH_KG) / (R_EARTH_M * R_EARTH_M);
+    const tidalEarth2m = ((2 * G * M_EARTH_KG) / (R_EARTH_M ** 3)) * 2.0;
+
+    const g2Ms2 = (G * mKg) / (r2M * r2M);
+    const g2 = g2Ms2 / G_EARTH_STD;
+    const tidal2Ms2 = ((2 * G * mKg) / (r2M ** 3)) * 2.0;
+    const tidal2 = tidal2Ms2 / G_EARTH_STD;
+    const tidal3Ms2 = ((2 * G * mKg) / (r3M ** 3)) * 2.0;
+    const tidal3 = tidal3Ms2 / G_EARTH_STD;
+
     const v2KmS = Math.sqrt((2 * G * mKg) / r2M) / 1000;
+    const v3KmS = Math.sqrt((2 * G * mKg) / r3M) / 1000;
+    const v15KmS = Math.sqrt((2 * G * mKg) / (1.5 * rsM)) / 1000;
+    const t60q3 = 60.0 * Math.sqrt(1 - 1 / 3.0);
     const t60q2 = 60.0 * Math.sqrt(0.5);
+    const t60q15 = 60.0 * Math.sqrt(1 - 1 / 1.5);
     const t60q101 = 60.0 * Math.sqrt(1 - 1 / 1.01);
 
     const elRs = document.getElementById("proof-rs");
     if (!elRs) return;
 
     elRs.innerHTML = calcRowsHtml([
-      ["Earth (5.97×10²⁴ kg)", "8.87 mm (Marble)"],
-      [`Black Hole (${formatMass(state.massSolar)} M☉)`, `${rsKm.toFixed(2)} km`],
-      ["Photon Sphere (1.5 Rₛ)", `${(1.5 * rsKm).toFixed(2)} km`],
-      ["ISCO Boundary (3.0 Rₛ)", `${(3.0 * rsKm).toFixed(2)} km`],
+      [
+        "<strong>Planet Earth</strong> (5.9722 &times; 10<sup>24</sup> kg)",
+        "R<sub>s,&oplus;</sub> = 2GM<sub>&oplus;</sub> / c&sup2;",
+        "8.87 mm (8.870 &times; 10<sup>&minus;3</sup> m)",
+      ],
+      [
+        `<strong>Active Black Hole</strong> (${massStr} M<sub>&#9737;</sub>)`,
+        "R<sub>s</sub> = 2GM / c&sup2;",
+        `${rsKm.toFixed(2)} km (${formatSciHtml(rsM, " m")})`,
+      ],
+      [
+        "Photon Sphere (Unstable Light Orbit)",
+        "r<sub>ph</sub> = 1.50 R<sub>s</sub>",
+        `${(1.5 * rsKm).toFixed(2)} km`,
+      ],
+      [
+        "Apparent Lensed Shadow Radius",
+        "b<sub>crit</sub> = (3&radic;3 / 2) R<sub>s</sub>",
+        `${(1.5 * Math.sqrt(3) * rsKm).toFixed(2)} km`,
+      ],
+      [
+        "ISCO Boundary (Stable Matter Limit)",
+        "r<sub>ISCO</sub> = 3.00 R<sub>s</sub>",
+        `${(3.0 * rsKm).toFixed(2)} km`,
+      ],
     ]);
 
     document.getElementById("proof-grav").innerHTML = calcRowsHtml([
-      ["Earth Surface g", "9.81 m/s² (1.00 g)"],
-      ["Earth 2 m Tidal Differential Δa", "6.17e-6 m/s²"],
-      [`Black Hole Gravity at 2 Rₛ (${rs2Km.toFixed(0)} km)`, formatCompact(g2, " g")],
-      ["Black Hole 2 m Tidal Stretch", formatCompact(tidal2, " g")],
+      [
+        "<strong>Planet Earth</strong> Surface Gravity",
+        "r = R<sub>&oplus;</sub> = 6,371.0 km",
+        `${gEarthSurf.toFixed(2)} m&middot;s<sup>&minus;2</sup> (1.00 g)`,
+      ],
+      [
+        "<strong>Planet Earth</strong> 2.0 m Tidal Shear",
+        "&Delta;a = (2GM<sub>&oplus;</sub> / R<sub>&oplus;</sub>&sup3;) &middot; 2 m",
+        `${formatSciHtml(tidalEarth2m, " m&middot;s<sup>&minus;2</sup>")} (${formatSciHtml(tidalEarth2m / G_EARTH_STD, " g")})`,
+      ],
+      [
+        `<strong>Black Hole</strong> (${massStr} M<sub>&#9737;</sub>) Gravity`,
+        `r = 2.00 R<sub>s</sub> (${rs2Km.toFixed(1)} km)`,
+        `${formatSciHtml(g2Ms2, " m&middot;s<sup>&minus;2</sup>")} (${formatDossierGHtml(g2)})`,
+      ],
+      [
+        `<strong>Black Hole</strong> (${massStr} M<sub>&#9737;</sub>) 2.0 m Tidal Shear`,
+        `r = 2.00 R<sub>s</sub> (${rs2Km.toFixed(1)} km)`,
+        `${formatSciHtml(tidal2Ms2, " m&middot;s<sup>&minus;2</sup>")} (${formatDossierGHtml(tidal2)})`,
+      ],
+      [
+        `<strong>Black Hole</strong> (${massStr} M<sub>&#9737;</sub>) Tidal Shear @ ISCO`,
+        `r = 3.00 R<sub>s</sub> (${(3.0 * rsKm).toFixed(1)} km)`,
+        `${formatSciHtml(tidal3Ms2, " m&middot;s<sup>&minus;2</sup>")} (${formatDossierGHtml(tidal3)})`,
+      ],
     ]);
 
     document.getElementById("proof-vesc").innerHTML = calcRowsHtml([
-      ["Earth Surface", "11.19 km/s (0.004% c)"],
-      ["Black Hole at 2.0 Rₛ", `${Math.round(v2KmS).toLocaleString()} km/s (70.71% c)`],
-      ["Black Hole Event Horizon (1.0 Rₛ)", "299,792 km/s (100.00% c)"],
-      ["Photon Escape Inside 1.0 Rₛ", "Impossible — Light Trapped"],
+      [
+        "<strong>Planet Earth</strong> Surface",
+        "q = R<sub>&oplus;</sub> / R<sub>s,&oplus;</sub> = 7.18 &times; 10<sup>8</sup>",
+        "11.19 km&middot;s<sup>&minus;1</sup> (0.0037% c)",
+      ],
+      [
+        "Black Hole ISCO Boundary",
+        "q = 3.00 (r = 3.0 R<sub>s</sub>)",
+        `${Math.round(v3KmS).toLocaleString()} km&middot;s<sup>&minus;1</sup> (57.74% c)`,
+      ],
+      [
+        "Black Hole Reference Checkpoint",
+        "q = 2.00 (r = 2.0 R<sub>s</sub>)",
+        `${Math.round(v2KmS).toLocaleString()} km&middot;s<sup>&minus;1</sup> (70.71% c)`,
+      ],
+      [
+        "Black Hole Photon Sphere",
+        "q = 1.50 (r = 1.5 R<sub>s</sub>)",
+        `${Math.round(v15KmS).toLocaleString()} km&middot;s<sup>&minus;1</sup> (81.65% c)`,
+      ],
+      [
+        "<strong>Event Horizon</strong> (Light Trapped)",
+        "q = 1.00 (r = 1.0 R<sub>s</sub>)",
+        "299,792.46 km&middot;s<sup>&minus;1</sup> (100.00% c)",
+      ],
     ]);
 
-    document.getElementById("proof-mass-lbl").textContent = `${formatMass(state.massSolar)} M☉`;
+    document.getElementById("proof-mass-lbl").textContent = `${massStr} M☉`;
     const activeMassEl = document.getElementById("proof-active-mass");
-    if (activeMassEl) activeMassEl.textContent = `${formatMass(state.massSolar)} M☉ · Rₛ = ${rsKm.toFixed(2)} km`;
+    if (activeMassEl) activeMassEl.textContent = `${massStr} M☉ · Rₛ = ${rsKm.toFixed(2)} km`;
 
     document.getElementById("proof-time-earth").innerHTML = calcRowsHtml([
-      ["Metric Factor dτ/dt", "0.999999999304×"],
+      ["Surface Ratio q = R<sub>&oplus;</sub> / R<sub>s,&oplus;</sub>", "7.183 &times; 10<sup>8</sup>"],
+      ["Metric Factor d&tau; / dt", "0.999999999304&times;"],
       ["60.00 s Distant Reference", "59.99999996 s"],
-      ["Annual Relativistic Lag", "~0.022 s / year"],
+      ["Annual Relativistic Lag", "&minus;0.0219 s / year"],
+      ["GPS Orbit Net Offset (Ashby 2003)", "+38.6 &mu;s / day"],
     ]);
 
     document.getElementById("proof-time-bh").innerHTML = calcRowsHtml([
-      [`At q = 2.00 (${rs2Km.toFixed(1)} km)`, `${t60q2.toFixed(2)} s / 60 s (−17.57 s)`],
-      ["Metric Rate at q = 2.00", "0.707107× (√0.5)"],
-      [`At q = 1.01 (${(1.01 * rsKm).toFixed(1)} km)`, `${t60q101.toFixed(2)} s / 60 s (−54.03 s)`],
+      [`q = 3.00 ISCO (${(3.0 * rsKm).toFixed(1)} km)`, `${t60q3.toFixed(2)} s / 60 s (&minus;11.01 s)`],
+      [`q = 2.00 (${rs2Km.toFixed(1)} km)`, `${t60q2.toFixed(2)} s / 60 s (&minus;17.57 s)`],
+      [`q = 1.50 Photon Sphere`, `${t60q15.toFixed(2)} s / 60 s (&minus;25.36 s)`],
+      [`q = 1.01 (${(1.01 * rsKm).toFixed(1)} km)`, `${t60q101.toFixed(2)} s / 60 s (&minus;54.03 s)`],
+      ["Star S2 @ Sgr A* (GRAVITY 2018)", "7,650 km&middot;s<sup>&minus;1</sup> (2.55% c)"],
     ]);
+
+    const elOptics = document.getElementById("proof-optics");
+    if (elOptics) {
+      const bCritKm = 1.5 * Math.sqrt(3) * rsKm;
+      elOptics.innerHTML = calcRowsHtml([
+        [
+          `<strong>Active Model</strong> (${massStr} M<sub>&#9737;</sub>) Shadow Radius`,
+          "b<sub>crit</sub> = 2.5981 R<sub>s</sub>",
+          `${bCritKm.toFixed(2)} km (diameter ${(2 * bCritKm).toFixed(2)} km)`,
+        ],
+        [
+          "Weak-Field Light Bending (at b = 10 R<sub>s</sub>)",
+          "&Delta;&theta; = 4GM / (c&sup2;b) = 2R<sub>s</sub> / b",
+          "0.2000 rad (11.46&deg;)",
+        ],
+        [
+          "Solar Limb Deflection (1.0 M<sub>&#9737;</sub>, R<sub>&#9737;</sub>)",
+          "&Delta;&theta;<sub>&#9737;</sub> = 4GM<sub>&#9737;</sub> / (c&sup2;R<sub>&#9737;</sub>)",
+          "1.7505 arcsec (8.49 &times; 10<sup>&minus;6</sup> rad)",
+        ],
+        [
+          "<strong>Sagittarius A*</strong> EHT Ring (2022, ApJL 930)",
+          "4.297 &times; 10<sup>6</sup> M<sub>&#9737;</sub> @ 8,277 pc",
+          "51.8 &plusmn; 2.3 &mu;as",
+        ],
+        [
+          "<strong>M87*</strong> EHT Shadow Ring (2019, ApJL 875)",
+          "6.5 &times; 10<sup>9</sup> M<sub>&#9737;</sub> @ 16.8 Mpc",
+          "42.0 &plusmn; 3.0 &mu;as",
+        ],
+      ]);
+    }
+
+    const elRealBhs = document.getElementById("proof-real-bhs");
+    if (elRealBhs) {
+      const realCompare = [
+        [`<strong>Active Model</strong> (${massStr} M<sub>&#9737;</sub>)`, state.massSolar],
+        ["<strong>Gaia BH1</strong> &middot; 9.62 &plusmn; 0.18 M<sub>&#9737;</sub> (El-Badry 2023)", 9.62],
+        ["<strong>Cygnus X-1</strong> &middot; 21.2 &plusmn; 2.2 M<sub>&#9737;</sub> (Miller-Jones 2021)", 21.2],
+        ["<strong>Gaia BH3</strong> &middot; 32.70 &plusmn; 0.82 M<sub>&#9737;</sub> (Panuzzo 2024)", 32.7],
+        ["<strong>GW150914</strong> &middot; 62 &plusmn; 4 M<sub>&#9737;</sub> (Abbott / LIGO 2016)", 62.0],
+        ["<strong>Sagittarius A*</strong> &middot; 4.297 &times; 10<sup>6</sup> M<sub>&#9737;</sub> (GRAVITY / EHT)", 4.297e6],
+        ["<strong>Centaurus A</strong> &middot; 5.5 &times; 10<sup>7</sup> M<sub>&#9737;</sub> (Janssen / EHT 2021)", 5.5e7],
+        ["<strong>M87*</strong> &middot; 6.5 &times; 10<sup>9</sup> M<sub>&#9737;</sub> (EHT Collab. 2019)", 6.5e9],
+        ["<strong>Holm 15A*</strong> &middot; 4.0 &times; 10<sup>10</sup> M<sub>&#9737;</sub> (Mehrgan 2019)", 4.0e10],
+      ];
+      elRealBhs.innerHTML = calcRowsHtml(
+        realCompare.map(([lbl, mSol]) => {
+          const mk = mSol * M_SUN;
+          const rsm = (2 * G * mk) / (C * C);
+          const rsk = rsm / 1000;
+          const rsFmt =
+            rsk >= 1e9
+              ? `${(rsk / 1e9).toFixed(2)}B km (${(rsk / AU_KM).toFixed(0)} AU)`
+              : rsk >= 1e6
+                ? `${(rsk / 1e6).toFixed(2)}M km (${(rsk / AU_KM).toFixed(3)} AU)`
+                : `${rsk.toFixed(2)} km`;
+          const tideG = (((2 * G * mk) / ((2 * rsm) ** 3)) * 2.0) / G_EARTH_STD;
+          return [lbl, `R<sub>s</sub> = ${rsFmt}`, formatDossierGHtml(tideG, " g")];
+        })
+      );
+    }
   }
 
   function updatePlayPauseLabel() {
@@ -1736,8 +1930,22 @@
       benchEl.innerHTML = "";
       (data.benchmarks || []).forEach((b) => {
         const tr = document.createElement("tr");
-        const gStr = b.g_2rs_display || (b.g_2rs_earth_units ? formatCompact(b.g_2rs_earth_units, " g") : "—");
-        const tidalStr = b.tidal_2rs_display || (b.tidal_2rs_earth_g ? formatCompact(b.tidal_2rs_earth_g, " g") : "—");
+        const gHtml = b.g_2rs_display
+          ? escapeHtml(b.g_2rs_display)
+          : b.g_2rs_earth_units
+            ? formatDossierGHtml(b.g_2rs_earth_units, " g")
+            : "&mdash;";
+        const tidalBase = b.tidal_2rs_display
+          ? escapeHtml(b.tidal_2rs_display)
+          : b.tidal_2rs_earth_g
+            ? formatDossierGHtml(b.tidal_2rs_earth_g, " g")
+            : "&mdash;";
+        const tidalHtml = b.tidal_2rs_note
+          ? `${tidalBase}<span class="doc-td-sub">${escapeHtml(b.tidal_2rs_note)}</span>`
+          : tidalBase;
+        const citeHtml = b.paper_short
+          ? `<span class="doc-cite-ref">${escapeHtml(b.paper_short)}</span>`
+          : "";
         const links = [];
         if (b.doi_url) links.push(`<a class="doc-link" href="${b.doi_url}" target="_blank" rel="noopener noreferrer">DOI ↗</a>`);
         if (b.arxiv_url) links.push(`<a class="doc-link" href="${b.arxiv_url}" target="_blank" rel="noopener noreferrer">arXiv ↗</a>`);
@@ -1748,11 +1956,11 @@
           `<span class="doc-obj-sub">${escapeHtml(b.category)} &middot; ${escapeHtml(b.distance)}</span>` +
           `<span class="doc-obj-fact">${escapeHtml(b.observed_fact)}</span>` +
           `</td>` +
-          `<td class="doc-td-mono">${escapeHtml(b.mass_display)}</td>` +
-          `<td class="doc-td-mono">${escapeHtml(b.rs_display)}</td>` +
-          `<td class="doc-td-mono">${escapeHtml(gStr)}</td>` +
-          `<td class="doc-td-mono">${escapeHtml(tidalStr)}</td>` +
-          `<td><div class="doc-td-actions"><div class="doc-td-links">${links.join("")}</div></div></td>`;
+          `<td class="doc-td-mono doc-td-right">${escapeHtml(b.mass_display)}</td>` +
+          `<td class="doc-td-mono doc-td-right">${escapeHtml(b.rs_display)}</td>` +
+          `<td class="doc-td-mono doc-td-right">${gHtml}</td>` +
+          `<td class="doc-td-mono doc-td-right">${tidalHtml}</td>` +
+          `<td><div class="doc-td-actions">${citeHtml}<div class="doc-td-links">${links.join("")}</div></div></td>`;
 
         if (b.sim_action) {
           const simBtn = document.createElement("button");
@@ -1769,6 +1977,9 @@
               } else if (b.sim_action.type === "preset3d") {
                 if (state.welcomeOpen) enterExhibition(6);
                 else setStage(6);
+                document.querySelectorAll("[data-cam]").forEach((btn) => {
+                  btn.classList.toggle("active", btn.dataset.cam === b.sim_action.preset);
+                });
                 if (showcase3d) {
                   showcase3d.setPreset(b.sim_action.preset);
                   syncS6ButtonsFromOpts();
@@ -1791,6 +2002,10 @@
         benchEl.appendChild(tr);
       });
 
+      const bibCountEl = document.getElementById("research-bib-count");
+      if (bibCountEl && Array.isArray(data.papers)) {
+        bibCountEl.textContent = `PRIMARY BIBLIOGRAPHY · ${data.papers.length} PEER-REVIEWED SOURCES`;
+      }
       papersEl.innerHTML = "";
       (data.papers || []).forEach((p, idx) => {
         const li = document.createElement("li");
@@ -2153,7 +2368,7 @@
   function compute3DTargetsForStage(stageNum, time) {
     const r = stageRect;
 
-    // Dramatic Welcome Page Hero Composition (Live 3D Gargantua + Glowing Spinning Earth)
+    // Welcome Page Hero Composition (Live 3D Schwarzschild Black Hole + Glowing Spinning Earth)
     if (state.welcomeOpen) {
       const heroShadow = Math.min(width * 0.14, height * 0.20, 148);
       const heroEarthR = Math.min(width * 0.068, height * 0.105, 76);
@@ -3789,9 +4004,9 @@
   }
 
   function boot() {
-    if (typeof window.createGargantuaShowcase === "function") {
+    if (typeof window.createSchwarzschildShowcase === "function") {
       try {
-        showcase3d = window.createGargantuaShowcase(glCanvas);
+        showcase3d = window.createSchwarzschildShowcase(glCanvas);
       } catch (err) {
         console.error("WebGL 3D engine initialization error:", err);
         showcase3d = null;
@@ -3800,7 +4015,7 @@
 
     if (!showcase3d) {
       loadAsset(assets.earth, "/assets/earth_globe.png");
-      loadAsset(assets.gargantua, "/assets/gargantua_blackhole.png");
+      loadAsset(assets.schwarzschild, "/assets/nasa_gsfc_schwarzschild.png");
     }
 
     resizeCanvas();

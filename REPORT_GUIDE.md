@@ -40,7 +40,7 @@ Equations implemented in `physics_formulas.py`:
 ## 5. System Architecture & Methodology
 - **Core Physics Module (`physics_formulas.py` & `physics_engine.py`):** Pure SI-unit equations with strict horizon validation (`r <= Rs` rejected with `ValueError` / HTTP 400), RK4 null-geodesic integration, and automated unit verification.
 - **Local Server (`app.py`):** Python standard library `ThreadingHTTPServer` serving the static offline UI and live JSON API (`/api/state`, `/api/launch`, `/api/gravity`, `/api/clocks`, `/api/rays`, `/api/physics-source`, `/api/export/observations.csv`, `/api/generate-plots`).
-- **Visualization (`static/app.js` & `static/gargantua3d.js`):** Smooth 60 FPS HTML5 Canvas 2D comparisons (Chapters 1–5) plus pure native WebGL Schwarzschild ray-marching (Chapter 6).
+- **Visualization (`static/app.js` & `static/schwarzschild3d.js`):** Smooth 60 FPS HTML5 Canvas 2D comparisons (Chapters 1–5) plus pure native WebGL Schwarzschild ray-marching (Chapter 6).
 - **Data Analysis (`generate_report_plots.py`):** `Pandas` CSV tables and 300-DPI `Matplotlib` figures saved to `output/`.
 
 ## 6. Earth vs. Black Hole Comparison Table (`10 M☉` Baseline)
@@ -86,12 +86,27 @@ Equations implemented in `physics_formulas.py`:
 - Evaluates **stationary hovering clocks** rather than freely falling geodesic observers (whose kinematic Doppler shift combines with gravitational redshift).
 - Uses 2D equatorial null-geodesic integration and real-time procedural WebGL ray-marching rather than full 4D Kerr radiative transfer.
 
-## 11. Conclusion
-Combining strict SI-unit Python computation with real-time relativistic visualization makes General Relativity directly measurable and verifiable, clearly contrasting weak-field terrestrial gravity against the extreme curvature near an Event Horizon.
+## 11. Verified Observational Black Hole Benchmarks (Strict SI)
+
+| Object | Observed Mass | Distance | Schwarzschild Radius ($R_s$) | $2\text{ m}$ Tidal Shear at $2\,R_s$ | Primary Peer-Reviewed Citation |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Planet Earth** | $5.9722 \times 10^{24}\text{ kg}$ | $0\text{ km}$ | $8.87\text{ mm}$ | $6.29 \times 10^{-7}\,g$ (surface) | Ashby (2003, *LRR*); Pound & Rebka (1960, *PRL*) |
+| **Gaia BH1** | $9.62 \pm 0.18\,M_\odot$ | $478\text{ pc}$ | $28.41\text{ km}$ | $2.84 \times 10^{6}\,g$ | El-Badry et al. (2023, *MNRAS* 518, 1057) |
+| **Cygnus X-1** | $21.2 \pm 2.2\,M_\odot$ | $2.22\text{ kpc}$ | $62.61\text{ km}$ | $5.84 \times 10^{5}\,g$ | Miller-Jones et al. (2021, *Science* 371, 1046) |
+| **Gaia BH3** | $32.70 \pm 0.82\,M_\odot$ | $590.6\text{ pc}$ | $96.57\text{ km}$ | $2.46 \times 10^{5}\,g$ | Gaia Collab., Panuzzo et al. (2024, *A&A* 686, L2) |
+| **GW150914** | $62 \pm 4\,M_\odot$ | $410\text{ Mpc}$ | $183.11\text{ km}$ | $6.83 \times 10^{4}\,g$ | Abbott et al. / LIGO (2016, *PRL* 116, 061102) |
+| **GW190521** | $142^{+28}_{-16}\,M_\odot$ | $5.3\text{ Gpc}$ | $419.37\text{ km}$ | $1.30 \times 10^{4}\,g$ | Abbott et al. / LIGO (2020, *PRL* 125, 101102) |
+| **Sagittarius A\*** | $4.297 \times 10^{6}\,M_\odot$ | $8{,}277\text{ pc}$ | $1.27 \times 10^{7}\text{ km}$ | $1.42 \times 10^{-5}\,g$ | GRAVITY (2022, *A&A* 657, L12); EHT (2022, *ApJL* 930) |
+| **Centaurus A** | $(5.5 \pm 3.0) \times 10^{7}\,M_\odot$ | $3.8\text{ Mpc}$ | $1.62 \times 10^{8}\text{ km}$ | $8.68 \times 10^{-8}\,g$ | Janssen et al. / EHT (2021, *Nat. Astron.* 5, 1017) |
+| **M87\*** | $(6.5 \pm 0.7) \times 10^{9}\,M_\odot$ | $16.8\text{ Mpc}$ | $1.92 \times 10^{10}\text{ km}$ ($128\text{ AU}$) | $6.22 \times 10^{-12}\,g$ | EHT Collaboration (2019, *ApJL* 875, L1) |
+| **Holm 15A\*** | $(4.0 \pm 0.8) \times 10^{10}\,M_\odot$ | $\sim 216\text{ Mpc}$ | $1.18 \times 10^{11}\text{ km}$ ($790\text{ AU}$) | $1.64 \times 10^{-13}\,g$ | Mehrgan et al. (2019, *ApJ* 887, 195) |
+
+## 12. Conclusion
+Combining strict SI-unit Python computation with real-time relativistic visualization makes General Relativity directly measurable and verifiable, clearly contrasting weak-field terrestrial gravity against extreme curvature across the full observational black hole mass spectrum.
 
 ---
 
-## 12. Conceptual Discussion & Theoretical Questions
+## 13. Conceptual Discussion & Theoretical Questions
 
 1. **Why do two clocks disagree near a Black Hole?**
    In Schwarzschild spacetime, gravitational potential slows proper time relative to a distant coordinate clock according to $d\tau/dt = \sqrt{1 - R_s/r}$. Each observer experiences their own clock ticking normally at 1 second per second; the discrepancy arises when clocks or light signals are compared across different gravitational potentials.

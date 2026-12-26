@@ -1766,13 +1766,36 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   color: var(--band-soft);
 }
 
-/* Crisp Pure-White Focal Equation Plate + True Stacked Mathematical Typesetting */
-.doc-equation-white {
+/* Structured Equation Card: Header + Pure-White Math Plate + Indented Symbol Legend */
+.doc-eq-card {
   margin: 0 0 26px;
-  padding: 24px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  border-radius: 6px;
+  background: #070709;
+  overflow: hidden;
+}
+
+.doc-eq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 18px;
+  background: #0c0c10;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.doc-equation-white {
+  margin: 0;
+  padding: 26px 32px;
   background: #ffffff;
   color: #000000;
-  border-radius: 4px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1786,9 +1809,15 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   justify-content: center;
   gap: 6px;
   font-family: var(--font-serif);
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: 23px;
+  line-height: 1.25;
   color: #000000;
+  font-variant-numeric: lining-nums;
+}
+
+.math-sym {
+  display: inline-flex;
+  align-items: baseline;
 }
 
 .math-expr var {
@@ -1801,11 +1830,21 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   font-size: 0.62em;
   font-style: normal;
   font-weight: 600;
-  line-height: 0;
+  line-height: 1;
+}
+
+.math-expr sub {
+  vertical-align: -0.22em;
+  margin-left: 0.03em;
+}
+
+.math-expr sup {
+  vertical-align: 0.44em;
+  margin-left: 0.03em;
 }
 
 .math-op {
-  margin: 0 6px;
+  margin: 0 7px;
   font-style: normal;
   font-weight: 400;
 }
@@ -1813,9 +1852,9 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
 .math-sep-bar {
   display: inline-block;
   width: 1.5px;
-  height: 36px;
-  margin: 0 26px;
-  background: rgba(0, 0, 0, 0.22);
+  height: 38px;
+  margin: 0 24px;
+  background: rgba(0, 0, 0, 0.20);
 }
 
 .math-frac {
@@ -1823,46 +1862,122 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   flex-direction: column;
   align-items: center;
   vertical-align: middle;
-  margin: 0 3px;
+  margin: 0 4px;
   font-size: 0.88em;
 }
 
 .math-num {
-  padding: 0 8px 3px;
-  border-bottom: 1.6px solid #000000;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  width: 100%;
+  padding: 0 9px 4px;
+  border-bottom: 1.7px solid #000000;
   line-height: 1.15;
+  text-align: center;
 }
 
 .math-den {
-  padding: 3px 8px 0;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  width: 100%;
+  padding: 4px 9px 0;
   line-height: 1.15;
+  text-align: center;
 }
 
+/* Seamless SVG Square-Root Radical Joined Pixel-Perfectly to Top Vinculum Bar */
 .math-sqrt {
   display: inline-flex;
   align-items: stretch;
   margin: 0 3px;
+  vertical-align: middle;
 }
 
-.math-rad {
-  font-size: 1.55em;
-  line-height: 1;
-  transform: translateY(-2px);
-  margin-right: -1px;
-  font-weight: 400;
+.math-rad-svg {
+  width: 16px;
+  min-height: 100%;
+  flex-shrink: 0;
+  display: block;
+  color: #000000;
+  margin-right: -0.6px;
+}
+
+.math-sqrt-inline .math-rad-svg {
+  width: 12px;
 }
 
 .math-radicand {
   display: inline-flex;
   align-items: center;
-  padding: 4px 8px 1px 6px;
-  border-top: 1.6px solid #000000;
+  padding: 5px 9px 2px 6px;
+  border-top: 1.8px solid #000000;
+}
+
+.math-sqrt-inline .math-radicand {
+  padding: 2px 5px 0 3px;
+  border-top-width: 1.6px;
 }
 
 .math-cond {
-  margin-left: 12px;
-  font-size: 0.72em;
+  margin-left: 14px;
+  font-size: 0.74em;
   color: rgba(0, 0, 0, 0.72);
+}
+
+/* Indented Variable & SI Unit Definitions Under Each Formula */
+.doc-eq-where {
+  margin: 0;
+  padding: 13px 20px 14px 26px;
+  background: #08080b;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.doc-eq-where > div {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 12.8px;
+  line-height: 1.52;
+}
+
+.doc-eq-where dt {
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 11.8px;
+}
+
+.doc-eq-where dd {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Indented Key-Value Specification Blocks Under Equations */
+.doc-kv-block {
+  margin-left: 16px;
+  padding-left: 18px;
+  border-left: 2px solid rgba(255, 255, 255, 0.24);
+}
+
+.doc-kv-head {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.35fr) minmax(170px, 1fr) minmax(190px, 1.15fr);
+  gap: 16px;
+  padding: 0 4px 9px;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.doc-kv-head span:last-child {
+  text-align: right;
 }
 
 /* Key-Value Publication Rows */
@@ -1876,20 +1991,43 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 20px;
-  padding: 12px 2px;
+  gap: 18px;
+  padding: 11px 4px;
   border-bottom: 1px solid var(--band-rule);
-  font-size: 14px;
+  font-size: 13.6px;
 }
 
-.doc-kv-label { color: var(--band-soft); }
+.doc-kv-row-3 {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.35fr) minmax(170px, 1fr) minmax(190px, 1.15fr);
+  align-items: baseline;
+  gap: 16px;
+}
+
+.doc-kv-label {
+  color: var(--band-soft);
+  line-height: 1.45;
+}
+
+.doc-kv-label strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.doc-kv-expr {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.60);
+  font-variant-numeric: tabular-nums;
+}
 
 .doc-kv-val {
   font-family: var(--font-mono);
+  font-size: 12.8px;
   font-weight: 600;
   color: var(--band-ink);
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .doc-footnote {
@@ -2061,12 +2199,15 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.doc-table colgroup,
-.doc-table th.col-obj { width: 29%; }
-.doc-table th.col-num { width: 13%; }
-.doc-table th.col-act { width: 19%; }
+.doc-table col.col-obj  { width: 28%; }
+.doc-table col.col-mass { width: 15%; }
+.doc-table col.col-rs   { width: 13%; }
+.doc-table col.col-grav { width: 12%; }
+.doc-table col.col-tide { width: 13%; }
+.doc-table col.col-act  { width: 19%; }
 
 .doc-table thead th {
   padding: 13px 12px;
@@ -2076,10 +2217,15 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   border-top: 1px solid #ffffff;
   border-bottom: 1px solid #ffffff;
   font-family: var(--font-mono);
-  font-size: 10.4px;
+  font-size: 10.2px;
   font-weight: 700;
-  letter-spacing: 0.10em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.doc-table thead th.th-right {
+  text-align: right;
 }
 
 .doc-table tbody td {
@@ -2118,16 +2264,37 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
 
 .doc-td-mono {
   font-family: var(--font-mono);
-  font-size: 12.2px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-td-right {
+  text-align: right;
+}
+
+.doc-td-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--band-muted);
+}
+
+.doc-cite-ref {
+  font-family: var(--font-sans);
+  font-size: 11.4px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .doc-td-actions {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 7px;
 }
 
 .doc-td-links {
@@ -2192,8 +2359,10 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
 }
 
 .doc-bib-finding {
-  margin: 2px 0 6px;
-  font-size: 14px;
+  margin: 4px 0 6px 2px;
+  padding-left: 14px;
+  border-left: 2px solid rgba(255, 255, 255, 0.22);
+  font-size: 13.8px;
   line-height: 1.62;
   color: var(--band-soft);
 }
@@ -2428,8 +2597,13 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
   .doc-masthead-inner { padding: 0 14px; }
   .doc-brand-sub, .doc-brand-sep { display: none; }
   .doc-band-inner { padding: 36px 18px; }
+  .doc-eq-where > div { grid-template-columns: 1fr; gap: 3px; }
+  .doc-kv-block { margin-left: 6px; padding-left: 12px; }
+  .doc-kv-head { display: none; }
+  .doc-kv-row-3 { grid-template-columns: 1fr; gap: 4px; }
+  .doc-kv-row-3 .doc-kv-val { text-align: left; }
   .doc-two-col { grid-template-columns: 1fr; gap: 24px; }
   .doc-metrics-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .doc-table { table-layout: auto; min-width: 780px; }
+  .doc-table { table-layout: auto; min-width: 840px; }
   .doc-bib-item { grid-template-columns: 28px 1fr; gap: 10px; }
 }

@@ -26,12 +26,15 @@ from physics_formulas import (
     apparent_shadow_radius,
     clock_rate_from_q,
     clock_rate_from_r,
+    effective_potential_curvature,
     elapsed_proper_time,
     escape_velocity,
     gravitational_acceleration,
+    gravitational_redshift,
     isco_radius,
     photon_sphere_radius,
     schwarzschild_radius,
+    static_hover_acceleration,
     tidal_acceleration,
     weak_light_deflection_rad,
 )
@@ -89,6 +92,8 @@ def earth_reference() -> dict[str, Any]:
 
 
 def black_hole_summary(mass_solar: float = 10.0, q: float = 2.0) -> dict[str, Any]:
+    if not math.isfinite(mass_solar) or mass_solar <= 0 or not math.isfinite(q) or q <= 0:
+        raise ValueError("mass_solar and q must be finite and strictly positive.")
     mass_kg = solar_to_kg(mass_solar)
     rs_m = schwarzschild_radius(mass_kg)
     r_ph_m = photon_sphere_radius(rs_m)
@@ -96,10 +101,12 @@ def black_hole_summary(mass_solar: float = 10.0, q: float = 2.0) -> dict[str, An
     shadow_m = apparent_shadow_radius(rs_m)
     r_m = q * rs_m
 
-    v_esc_m_s = escape_velocity(mass_kg, r_m)
     g_m_s2 = gravitational_acceleration(mass_kg, r_m)
     tidal_2m = tidal_acceleration(mass_kg, r_m, delta_r_m=2.0)
-    rate = clock_rate_from_q(q) if q > 1.0 else 0.0
+    exterior = q > 1.0
+    v_esc_m_s = escape_velocity(mass_kg, r_m) if exterior else None
+    rate = clock_rate_from_q(q) if exterior else None
+    a_hover = static_hover_acceleration(mass_kg, r_m) if exterior else None
 
     return {
         "name": f"Black Hole ({mass_solar:.1f} M☉)",
@@ -113,15 +120,18 @@ def black_hole_summary(mass_solar: float = 10.0, q: float = 2.0) -> dict[str, An
         "q": float(q),
         "r_m": r_m,
         "r_km": r_m / 1000.0,
+        "available_stationary": exterior,
         "escape_v_m_s": v_esc_m_s,
-        "escape_v_km_s": v_esc_m_s / 1000.0,
-        "escape_v_pct_c": (v_esc_m_s / C) * 100.0,
+        "escape_v_km_s": (v_esc_m_s / 1000.0) if v_esc_m_s is not None else None,
+        "escape_v_pct_c": ((v_esc_m_s / C) * 100.0) if v_esc_m_s is not None else None,
         "g_m_s2": g_m_s2,
         "g_earth_units": g_m_s2 / G_EARTH_STD,
+        "a_hover_m_s2": a_hover,
+        "a_hover_earth_g": (a_hover / G_EARTH_STD) if a_hover is not None else None,
         "tidal_2m_m_s2": tidal_2m,
         "tidal_2m_earth_g": tidal_2m / G_EARTH_STD,
         "clock_rate": rate,
-        "clock_60s": 60.0 * rate,
+        "clock_60s": (60.0 * rate) if rate is not None else None,
     }
 
 
@@ -195,60 +205,98 @@ def clock_dilation_curve(n_samples: int = 200, q_min: float = 1.01, q_max: float
     }
 
 
-def compute_launch_comparison(mass_solar: float, launch_speed_km_s: float, bh_q: float = 2.0) -> dict[str, Any]:
-    """Compare launching a probe at launch_speed_km_s from Earth, BH at bh_q*Rs, and BH at 1*Rs."""
-    v_launch = max(0.0, float(launch_speed_km_s)) * 1000.0
+def compute_launch_comparison(
+    mass_solar: float,
+    launch_speed_km_s: float,
+    bh_q: float = 2.0,
+    launch_kind: str = "rocket",
+) -> dict[str, Any]:
+    """Compare radial launches from Earth, BH at bh_q*Rs (q > 1), and causal boundary 1*Rs (unavailable)."""
+    if not math.isfinite(launch_speed_km_s) or launch_speed_km_s < 0:
+        raise ValueError("launch_speed_km_s must be finite and non-negative.")
+    if not math.isfinite(bh_q) or bh_q <= 1.0:
+        raise ValueError("Exterior launch checkpoint bh_q must exceed 1.0.")
+
+    is_photon = launch_kind == "photon"
+    v_launch = C if is_photon else float(launch_speed_km_s) * 1000.0
+    if not is_photon and v_launch >= C:
+        raise ValueError("Massive rocket launch speed must satisfy v < c.")
+
     mass_kg = solar_to_kg(mass_solar)
     rs_m = schwarzschild_radius(mass_kg)
 
     earth_v_esc = escape_velocity(M_EARTH, R_EARTH)
     bh_q_v_esc = escape_velocity(mass_kg, bh_q * rs_m)
-    bh_horizon_v_esc = C
+
+    def _classify(v: float, v_esc: float) -> str:
+        if is_photon:
+            return "photon_escaping"
+        if abs(v - v_esc) <= 1e-9 * v_esc:
+            return "marginal"
+        return "escaping" if v > v_esc else "bound"
 
     return {
         "mass_solar": float(mass_solar),
-        "launch_speed_km_s": float(launch_speed_km_s),
+        "launch_kind": "photon" if is_photon else "rocket",
+        "launch_speed_km_s": v_launch / 1000.0,
         "launch_speed_pct_c": (v_launch / C) * 100.0,
         "earth": {
+            "available": True,
             "escape_v_km_s": earth_v_esc / 1000.0,
-            "escapes": v_launch >= earth_v_esc,
+            "escapes": is_photon or (v_launch >= earth_v_esc * (1.0 - 1e-9)),
+            "trajectory": _classify(v_launch, earth_v_esc),
             "speed_ratio": v_launch / earth_v_esc,
         },
         "bh_outer": {
+            "available": True,
             "q": float(bh_q),
             "r_km": (bh_q * rs_m) / 1000.0,
             "escape_v_km_s": bh_q_v_esc / 1000.0,
             "escape_v_pct_c": (bh_q_v_esc / C) * 100.0,
-            "escapes": v_launch >= bh_q_v_esc,
+            "escapes": is_photon or (v_launch >= bh_q_v_esc * (1.0 - 1e-9)),
+            "trajectory": _classify(v_launch, bh_q_v_esc),
             "speed_ratio": v_launch / bh_q_v_esc,
         },
         "bh_horizon": {
+            "available": False,
             "q": 1.0,
             "r_km": rs_m / 1000.0,
-            "escape_v_km_s": bh_horizon_v_esc / 1000.0,
-            "escape_v_pct_c": 100.0,
-            "escapes": False,  # Even light cannot escape at r = Rs
-            "speed_ratio": min(1.0, v_launch / bh_horizon_v_esc),
+            "escape_v_km_s": None,
+            "escape_v_pct_c": None,
+            "limit_escape_v_km_s": C / 1000.0,
+            "escapes": False,
+            "trajectory": "unavailable_causal_boundary",
+            "reason": "Stationary launcher cannot exist at r <= Rs; at or inside the horizon no signal can reach a distant observer.",
         },
     }
 
 
 def compute_gravity_tidal_profile(mass_solar: float, q: float, delta_r_m: float = 2.0) -> dict[str, Any]:
-    """Compare gravitational pull and tidal spaghettification stretch at distance q*Rs vs Earth."""
+    """Compare Newtonian field, static hover acceleration, and radial tidal stretch at q*Rs vs Earth."""
+    if not math.isfinite(q) or q <= 0 or not math.isfinite(delta_r_m) or delta_r_m <= 0:
+        raise ValueError("q and delta_r_m must be finite and strictly positive.")
     mass_kg = solar_to_kg(mass_solar)
     rs_m = schwarzschild_radius(mass_kg)
     r_m = float(q) * rs_m
 
     g_bh = gravitational_acceleration(mass_kg, r_m)
     tidal_bh = tidal_acceleration(mass_kg, r_m, delta_r_m=delta_r_m)
+    hover_bh = static_hover_acceleration(mass_kg, r_m) if q > 1.0 else None
     g_earth = gravitational_acceleration(M_EARTH, R_EARTH)
     tidal_earth = tidal_acceleration(M_EARTH, R_EARTH, delta_r_m=delta_r_m)
 
-    zone = "Stable Orbit Zone (r > 3 Rs)"
-    if q <= 1.5:
-        zone = "Inside Photon Sphere (r ≤ 1.5 Rs) — Extreme Plunge"
-    elif q <= 3.0:
-        zone = "Inside ISCO (r ≤ 3 Rs) — Spaghettification Spiral"
+    if q <= 1.0:
+        zone = "At / Inside Event Horizon (r <= Rs)"
+    elif abs(q - 1.5) < 1e-6:
+        zone = "Photon Sphere (r = 1.5 Rs) — Circular Light Geodesic Only"
+    elif q < 1.5:
+        zone = "Inside Photon Sphere (r < 1.5 Rs) — Plunge / Radial Sampling Only"
+    elif abs(q - 3.0) < 1e-6:
+        zone = "ISCO Boundary (r = 3.0 Rs) — Marginally Stable Circular Orbit"
+    elif q < 3.0:
+        zone = "Unstable Circular Geodesic Zone (1.5 Rs < r < 3.0 Rs)"
+    else:
+        zone = "Stable Circular Geodesic Zone (r > 3.0 Rs)"
 
     return {
         "mass_solar": float(mass_solar),
@@ -258,10 +306,15 @@ def compute_gravity_tidal_profile(mass_solar: float, q: float, delta_r_m: float 
         "delta_r_m": float(delta_r_m),
         "bh_g_m_s2": g_bh,
         "bh_g_earth_units": g_bh / G_EARTH_STD,
+        "bh_hover_available": q > 1.0,
+        "bh_hover_m_s2": hover_bh,
+        "bh_hover_earth_g": (hover_bh / G_EARTH_STD) if hover_bh is not None else None,
         "bh_tidal_m_s2": tidal_bh,
         "bh_tidal_earth_g": tidal_bh / G_EARTH_STD,
         "earth_g_m_s2": g_earth,
+        "earth_g_units": g_earth / G_EARTH_STD,
         "earth_tidal_m_s2": tidal_earth,
+        "earth_tidal_earth_g": tidal_earth / G_EARTH_STD,
         "tidal_ratio_vs_earth": tidal_bh / tidal_earth,
         "inside_isco": q < 3.0,
         "zone": zone,
@@ -374,7 +427,85 @@ def trace_schwarzschild_light_rays(
     return rays
 
 
-def build_observation_rows(mass_solar: float = 10.0) -> list[dict[str, Any]]:
+def trace_single_photon_from_infinity(
+    b_rs: float,
+    base_dphi: float = 0.004,
+    max_phi: float = 12.0 * math.pi,
+    max_steps: int = 45_000,
+) -> dict[str, Any]:
+    """
+    Reference RK4 solver in angle phi for w = R_s / r starting from infinity (w = 0, dw/dphi = 1/B):
+        dw/dphi = p,   dp/dphi = 1.5 * w^2 - w
+    Validates conserved invariant p^2 + w^2 - w^3 = 1 / B^2.
+    """
+    if not math.isfinite(b_rs) or b_rs <= 0.0:
+        raise ValueError("Impact parameter B = b / Rs must be finite and strictly positive.")
+
+    phi = 0.0
+    w = 0.0
+    p = 1.0 / b_rs
+    inv_b2 = 1.0 / (b_rs * b_rs)
+    max_drift = 0.0
+    passed_turn = False
+    outcome = "unresolved"
+    phi_exit: float | None = None
+    steps = 0
+
+    def _rk4(w0: float, p0: float, h: float) -> tuple[float, float]:
+        k1w, k1p = p0, 1.5 * w0 * w0 - w0
+        w2, p2 = w0 + 0.5 * h * k1w, p0 + 0.5 * h * k1p
+        k2w, k2p = p2, 1.5 * w2 * w2 - w2
+        w3, p3 = w0 + 0.5 * h * k2w, p0 + 0.5 * h * k2p
+        k3w, k3p = p3, 1.5 * w3 * w3 - w3
+        w4, p4 = w0 + h * k3w, p0 + h * k3p
+        k4w, k4p = p4, 1.5 * w4 * w4 - w4
+        return (
+            w0 + (h / 6.0) * (k1w + 2.0 * k2w + 2.0 * k3w + k4w),
+            p0 + (h / 6.0) * (k1p + 2.0 * k2p + 2.0 * k3p + k4p),
+        )
+
+    while steps < max_steps and phi < max_phi:
+        h = base_dphi * 0.25 if abs(w - (2.0 / 3.0)) < 0.22 else base_dphi
+        wn, pn = _rk4(w, p, h)
+        steps += 1
+        if not (math.isfinite(wn) and math.isfinite(pn)):
+            outcome = "unresolved"
+            break
+        if p > 0.0 and pn <= 0.0:
+            passed_turn = True
+        inv_now = pn * pn + wn * wn - (wn ** 3)
+        max_drift = max(max_drift, abs(inv_now - inv_b2) / inv_b2)
+        if wn >= 1.0:
+            outcome = "captured"
+            break
+        if passed_turn and wn <= 0.0:
+            lo, hi = 0.0, h
+            for _ in range(32):
+                mid = 0.5 * (lo + hi)
+                wm, _ = _rk4(w, p, mid)
+                if wm > 0.0:
+                    lo = mid
+                else:
+                    hi = mid
+            phi_exit = phi + 0.5 * (lo + hi)
+            outcome = "scattered"
+            break
+        phi += h
+        w, p = wn, pn
+
+    weak_rad = 2.0 / b_rs
+    num_rad = (phi_exit - math.pi) if (outcome == "scattered" and phi_exit is not None) else None
+    return {
+        "b_rs": float(b_rs),
+        "b_crit_rs": 1.5 * math.sqrt(3.0),
+        "outcome": outcome,
+        "steps": steps,
+        "weak_rad": weak_rad,
+        "weak_deg": math.degrees(weak_rad),
+        "numerical_rad": num_rad,
+        "numerical_deg": math.degrees(num_rad) if num_rad is not None else None,
+        "max_invariant_rel_drift": max_drift,
+    }
     """
     Build verified observation rows for CSV export & Pandas report tables:
       - Standard 60 s clock dilation checkpoints at mass_solar (q = 1.01, 1.5, 2, 3, 5, 10)

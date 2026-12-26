@@ -76,17 +76,67 @@ def apparent_shadow_radius(rs_m: float) -> float:
 
 
 # =============================================================================
-# 3. ESCAPE VELOCITY
-#    Formula:  v_esc(r) = sqrt(2 * G * M / r) = c * sqrt(R_s / r)
+# 3. ESCAPE VELOCITY & STATIC HOVER ACCELERATION (EXTERIOR r > R_s ONLY)
+#    Escape speed:  v_esc(r)   = sqrt(2 * G * M / r) = c / sqrt(q),  q = r / R_s > 1
+#    Static hover:  a_hover(r) = (G * M / r^2) / sqrt(1 - 1 / q),    q > 1
+#    Note: At or inside the Event Horizon (r <= R_s), no stationary launcher or
+#          static hovering observer can exist (explicitly rejected / unavailable).
 # =============================================================================
 def escape_velocity(mass_kg: float, r_m: float) -> float:
-    """Minimum radial launch speed required to escape from radius r [m s^-1]."""
-    if r_m <= 0.0:
-        raise ValueError("Radius r_m must be strictly positive.")
+    """Exterior stationary-observer escape speed c / sqrt(r / R_s) for r > R_s [m s^-1]."""
+    if not math.isfinite(mass_kg) or mass_kg <= 0.0:
+        raise ValueError("Mass must be finite and strictly positive.")
+    if not math.isfinite(r_m) or r_m <= 0.0:
+        raise ValueError("Radius r_m must be finite and strictly positive.")
     rs = schwarzschild_radius(mass_kg)
     if r_m <= rs:
-        return C  # At or inside Event Horizon (r <= R_s), escape requires v >= c
-    return math.sqrt((2.0 * G * mass_kg) / r_m)
+        raise ValueError(
+            f"Escape velocity unavailable at r = {r_m / 1000.0:.4f} km <= Rs = {rs / 1000.0:.4f} km: "
+            f"no stationary launcher can exist at or inside the Event Horizon."
+        )
+    return C / math.sqrt(r_m / rs)
+
+
+def static_hover_acceleration(mass_kg: float, r_m: float) -> float:
+    """Proper acceleration required to hover stationary at exterior radius r > R_s [m s^-2]."""
+    g_n = gravitational_acceleration(mass_kg, r_m)
+    rate, _, _ = clock_rate_from_r(mass_kg, r_m)
+    return g_n / rate
+
+
+def gravitational_redshift(q: float, emitted_wavelength_nm: float = 550.0) -> dict[str, float]:
+    """Stationary emitter at q = r / R_s > 1 observed at infinity (wavelength [nm], redshift z)."""
+    if not math.isfinite(emitted_wavelength_nm) or emitted_wavelength_nm <= 0.0:
+        raise ValueError("emitted_wavelength_nm must be finite and strictly positive.")
+    f = clock_rate_from_q(q)
+    nu_emit = C / (emitted_wavelength_nm * 1.0e-9)
+    return {
+        "factor": f,
+        "emitted_nm": emitted_wavelength_nm,
+        "received_nm": emitted_wavelength_nm / f,
+        "emitted_hz": nu_emit,
+        "received_hz": nu_emit * f,
+        "z": (1.0 / f) - 1.0,
+    }
+
+
+def effective_potential_curvature(q0: float, k: float = 1.0) -> dict[str, float | str]:
+    """Dimensionless effective potential V(q0), j^2, and stability curvature V''(q0) (k=0 Newton, k=1 GR)."""
+    if not math.isfinite(q0) or q0 <= 0.0:
+        raise ValueError("q0 must be finite and strictly positive.")
+    if k == 1.0 and q0 <= 1.5:
+        raise ValueError("No timelike circular geodesic exists for q0 <= 1.5 in General Relativity.")
+    denom = 2.0 * q0 - 3.0 * k
+    j2 = (q0 * q0) / denom
+    v0 = -1.0 / (2.0 * q0) + j2 / (2.0 * q0 * q0) - (k * j2) / (2.0 * (q0 ** 3))
+    v_pp = (q0 - 3.0 * k) / ((q0 ** 3) * denom)
+    if k == 0.0 or v_pp > 1e-12:
+        stability = "stable"
+    elif abs(v_pp) <= 1e-12:
+        stability = "marginal"
+    else:
+        stability = "unstable"
+    return {"q0": q0, "k": k, "j2": j2, "V0": v0, "V_pp": v_pp, "stability": stability}
 
 
 # =============================================================================
@@ -198,10 +248,10 @@ def print_comparative_summary(mass_solar: float = 10.0) -> None:
     print(f"      Earth Surface             = {tidal_earth:.3e} m/s^2  ({tidal_earth / G_EARTH_STD:.3e} g)")
     print(f"      Black Hole (at 2.0 R_s)   = {tidal_bh:.3e} m/s^2  ({tidal_bh / G_EARTH_STD / 1e6:.2f} million g)")
 
-    print("\n[3] ESCAPE VELOCITY:  v_esc(r) = sqrt(2 G M / r) = c * sqrt(R_s / r)")
+    print("\n[3] ESCAPE VELOCITY:  v_esc(r) = sqrt(2 G M / r) = c / sqrt(q),  q > 1")
     print(f"    Earth Surface:       v_esc  = {v_earth / 1000.0:9.2f} km/s  ({v_earth / C * 100.0:.4f}% c)")
     print(f"    Black Hole (2.0 R_s): v_esc = {v_bh_2rs / 1000.0:9,.2f} km/s  ({v_bh_2rs / C * 100.0:.2f}% c)")
-    print(f"    Black Hole (1.0 R_s): v_esc = {C / 1000.0:9,.2f} km/s  (100.00% c -> light trapped)")
+    print(f"    Black Hole (1.0 R_s): UNAVAILABLE (no stationary launcher at r <= R_s; v_esc -> c limit)")
 
     print("\n[4] SCHWARZSCHILD TIME DILATION:  d_tau / dt = sqrt(1 - R_s / r)")
     print(f"    Earth Surface: d_tau / dt = {rate_earth:.10f}  (-{earth_loss_yr:.3f} s/year)")

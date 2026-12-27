@@ -135,7 +135,8 @@ def dispatch_request(
             mass_solar = _parse_float(params, "mass_solar", 10.0)
             speed_km_s = _parse_float(params, "speed_km_s", 11.2)
             bh_q = _parse_float(params, "bh_q", 2.0)
-            return _json_response(pe.compute_launch_comparison(mass_solar, speed_km_s, bh_q))
+            launch_kind = params.get("kind", ["rocket"])[0]
+            return _json_response(pe.compute_launch_comparison(mass_solar, speed_km_s, bh_q, launch_kind))
 
         if path == "/api/gravity":
             mass_solar = _parse_float(params, "mass_solar", 10.0)

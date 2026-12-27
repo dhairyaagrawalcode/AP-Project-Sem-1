@@ -506,6 +506,9 @@ def trace_single_photon_from_infinity(
         "numerical_deg": math.degrees(num_rad) if num_rad is not None else None,
         "max_invariant_rel_drift": max_drift,
     }
+
+
+def build_observation_rows(mass_solar: float = 10.0) -> list[dict[str, Any]]:
     """
     Build verified observation rows for CSV export & Pandas report tables:
       - Standard 60 s clock dilation checkpoints at mass_solar (q = 1.01, 1.5, 2, 3, 5, 10)
@@ -928,6 +931,39 @@ def build_research_catalog() -> dict[str, Any]:
             "finding": "Measured the gravitational frequency shift of 14.4 keV gamma rays across a 22.5-meter Harvard tower using the Mössbauer effect, confirming Einstein's equivalence principle on Earth.",
             "links": [
                 {"label": "DOI: 10.1103/PhysRevLett.4.337 ↗", "url": "https://doi.org/10.1103/PhysRevLett.4.337"},
+            ],
+        },
+        {
+            "id": "nasa_bh_anatomy",
+            "tag": "NASA REFERENCE · CH. 01–06",
+            "title": "Black Hole Anatomy: Event Horizon, Photon Sphere, Accretion Disk & Relativistic Jets",
+            "authors": "NASA Science Universe Directorate",
+            "venue": "NASA Science Reference Guide",
+            "finding": "Accessible institutional reference distinguishing the event horizon, photon sphere (1.5 Rs), ISCO (3 Rs), Doppler beaming in accretion disks, and magnetically collimated relativistic jets.",
+            "links": [
+                {"label": "NASA Black Hole Anatomy ↗", "url": "https://science.nasa.gov/universe/black-holes/anatomy/"},
+            ],
+        },
+        {
+            "id": "cambridge_gr_notes",
+            "tag": "LECTURE DERIVATIONS · CH. 04, 05 & 07",
+            "title": "General Relativity Lecture Notes (Schwarzschild Metric, Geodesics, Effective Potential & ISCO)",
+            "authors": "H. S. Reall",
+            "venue": "DAMTP, University of Cambridge (Part III Mathematical Tripos)",
+            "finding": "Complete mathematical derivation of the Schwarzschild metric, proper time dilation dτ/dt = √(1 − Rs/r), timelike effective potential V_GR = −GM/r + L²/(2r²) − GML²/(c²r³), and the r_ISCO = 6GM/c² = 3Rs stability threshold.",
+            "links": [
+                {"label": "Cambridge DAMTP Notes PDF ↗", "url": "https://www.damtp.cam.ac.uk/user/hsr1000/lecturenotes_2012.pdf"},
+            ],
+        },
+        {
+            "id": "rice_photon_orbits",
+            "tag": "NULL GEODESICS · CH. 05",
+            "title": "Photon Orbits, Critical Impact Parameter & Gravitational Lensing in Schwarzschild Spacetime",
+            "authors": "M. G. Baring (ASTR 565)",
+            "venue": "Department of Physics & Astronomy, Rice University",
+            "finding": "Derives the null geodesic equation d²u/dφ² + u = (3/2)Rs u², critical capture impact parameter b_crit = (3√3/2)Rs ≈ 2.598 Rs, and weak-field bending Δθ = 4GM/(c²b) = 2Rs/b.",
+            "links": [
+                {"label": "Rice ASTR 565 Notes PDF ↗", "url": "https://www.ruf.rice.edu/~baring/astr565/astr565_2023_lec_1115.pdf"},
             ],
         },
     ]

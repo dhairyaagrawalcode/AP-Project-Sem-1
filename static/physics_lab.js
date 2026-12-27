@@ -168,12 +168,28 @@
   // =========================================================================
   const RS_EARTH_EXACT_M = schwarzschildRadius(M_EARTH);
 
+  function compressRadiusFromLogT(t) {
+    const clamped = Math.max(0.0, Math.min(1.0, Number(t) || 0.0));
+    if (clamped <= 0.0) return R_EARTH;
+    if (clamped >= 1.0) return RS_EARTH_EXACT_M;
+    return R_EARTH * Math.pow(RS_EARTH_EXACT_M / R_EARTH, clamped);
+  }
+
+  function logTFromCompressRadius(radiusM) {
+    assertPositive(radiusM, "radiusM");
+    if (radiusM >= R_EARTH) return 0.0;
+    if (radiusM <= RS_EARTH_EXACT_M) return 1.0;
+    return Math.log(radiusM / R_EARTH) / Math.log(RS_EARTH_EXACT_M / R_EARTH);
+  }
+
   function evaluateCompressEarth(radiusM, detectorRadiusM = 1.0e7) {
     assertPositive(radiusM, "radiusM");
     assertPositive(detectorRadiusM, "detectorRadiusM");
 
     const rsM = RS_EARTH_EXACT_M;
     const compactness = rsM / radiusM;
+    const compressionFactor = R_EARTH / radiusM;
+    const geomMeanDensity_kg_m3 = (3.0 * M_EARTH) / (4.0 * Math.PI * radiusM * radiusM * radiusM);
     // Detector at 10,000 km is exterior whenever radiusM <= detectorRadiusM
     const detectorExterior = radiusM <= detectorRadiusM;
     const detectorField_m_s2 = detectorExterior
@@ -189,6 +205,8 @@
         radiusM,
         rsM,
         compactness,
+        compressionFactor,
+        geomMeanDensity_kg_m3,
         surfaceAvailable: false,
         surfaceField_m_s2: null,
         surfaceField_g: null,
@@ -212,6 +230,8 @@
       radiusM,
       rsM,
       compactness,
+      compressionFactor,
+      geomMeanDensity_kg_m3,
       surfaceAvailable: true,
       surfaceField_m_s2: gSurf,
       surfaceField_g: gSurf / G_EARTH_STD,
@@ -409,7 +429,7 @@
       stopped: false,
       stopReason: "",
       trail: [[startQ, 0.0]],
-      energyHistory: [{ t: 0.0, K: k0, U: u0, E: e0, h: h0 }],
+      energyHistory: [{ t: 0.0, rM: r0, rRs: startQ, K: k0, U: u0, E: e0, h: h0 }],
     };
   }
 
@@ -583,7 +603,7 @@
         st.trail.push([nextX / st.rsM, nextY / st.rsM]);
       }
       if (st.energyHistory.length < 600) {
-        st.energyHistory.push({ t: nextT, K, U, E, h });
+        st.energyHistory.push({ t: nextT, rM: nextR, rRs: nextR / st.rsM, K, U, E, h });
       }
     }
 
@@ -874,6 +894,31 @@
         reason: "",
       };
     });
+  }
+
+  function fitMassTideSlope(rows) {
+    const validRows = (rows || []).filter(
+      (r) => r && r.available && isValidPositive(r.massSolar) && isValidPositive(r.tidal_m_s2)
+    );
+    if (validRows.length < 2) {
+      return { valid: false, reason: "Need at least 2 valid black hole masses outside the horizon to fit log-log slope." };
+    }
+    const xs = validRows.map((r) => Math.log(r.massSolar));
+    const ys = validRows.map((r) => Math.log(r.tidal_m_s2));
+    if (Math.max(...xs) - Math.min(...xs) < 1e-6) {
+      return { valid: false, reason: "Need distinct masses to fit slope." };
+    }
+    const n = xs.length;
+    const mx = xs.reduce((a, b) => a + b, 0) / n;
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i++) {
+      num += (xs[i] - mx) * (ys[i] - my);
+      den += (xs[i] - mx) * (xs[i] - mx);
+    }
+    const slope = num / den;
+    return { valid: true, slope, intercept: my - slope * mx, count: n };
   }
 
   // =========================================================================
@@ -1258,15 +1303,59 @@
   function stepPerturbationSim(sim, recordEvery = 3) {
     if (!sim.valid || sim.stopped) return sim;
     const h = sim.ds;
-
-    // Symplectic Velocity Verlet on (q, v) + RK2 midpoint on phi
-    const vHalf = sim.v + 0.5 * sim.a * h;
-    const qNext = sim.q + vHalf * h;
-    const qMid = 0.5 * (sim.q + qNext);
-
+    const j = sim.cfg.j;
     const minAllowed = sim.cfg.k === 1.0 ? 1.002 : 0.08;
-    if (!Number.isFinite(qNext) || qNext <= minAllowed) {
-      sim.q = Math.max(sim.cfg.k === 1.0 ? 1.0 : 0.05, qNext);
+
+    function deriv(qVal, vVal) {
+      return {
+        dq: vVal,
+        dv: sim.radialAccel(qVal),
+        dphi: j / (qVal * qVal),
+      };
+    }
+
+    // 4th-order Runge-Kutta (RK4) on (q, v, phi) with FIXED j
+    const k1 = deriv(sim.q, sim.v);
+    const q2 = sim.q + 0.5 * h * k1.dq;
+    if (!Number.isFinite(q2) || q2 <= minAllowed) {
+      sim.q = Math.max(sim.cfg.k === 1.0 ? 1.0 : 0.05, q2);
+      sim.s += 0.5 * h;
+      sim.steps += 1;
+      sim.stopped = true;
+      sim.stopReason = sim.cfg.k === 1.0 ? "Crossed Event Horizon (q → 1.0 Rₛ)." : "Reached inner coordinate cutoff.";
+      sim.history.push({ s: sim.s, q: sim.q, dq: sim.q - sim.q0, phi: sim.phi });
+      return sim;
+    }
+    const k2 = deriv(q2, sim.v + 0.5 * h * k1.dv);
+    const q3 = sim.q + 0.5 * h * k2.dq;
+    if (!Number.isFinite(q3) || q3 <= minAllowed) {
+      sim.q = Math.max(sim.cfg.k === 1.0 ? 1.0 : 0.05, q3);
+      sim.s += 0.5 * h;
+      sim.steps += 1;
+      sim.stopped = true;
+      sim.stopReason = sim.cfg.k === 1.0 ? "Crossed Event Horizon (q → 1.0 Rₛ)." : "Reached inner coordinate cutoff.";
+      sim.history.push({ s: sim.s, q: sim.q, dq: sim.q - sim.q0, phi: sim.phi });
+      return sim;
+    }
+    const k3 = deriv(q3, sim.v + 0.5 * h * k2.dv);
+    const q4 = sim.q + h * k3.dq;
+    if (!Number.isFinite(q4) || q4 <= minAllowed) {
+      sim.q = Math.max(sim.cfg.k === 1.0 ? 1.0 : 0.05, q4);
+      sim.s += h;
+      sim.steps += 1;
+      sim.stopped = true;
+      sim.stopReason = sim.cfg.k === 1.0 ? "Crossed Event Horizon (q → 1.0 Rₛ)." : "Reached inner coordinate cutoff.";
+      sim.history.push({ s: sim.s, q: sim.q, dq: sim.q - sim.q0, phi: sim.phi });
+      return sim;
+    }
+    const k4 = deriv(q4, sim.v + h * k3.dv);
+
+    const qNext = sim.q + (h / 6.0) * (k1.dq + 2.0 * k2.dq + 2.0 * k3.dq + k4.dq);
+    const vNext = sim.v + (h / 6.0) * (k1.dv + 2.0 * k2.dv + 2.0 * k3.dv + k4.dv);
+    const phiNext = sim.phi + (h / 6.0) * (k1.dphi + 2.0 * k2.dphi + 2.0 * k3.dphi + k4.dphi);
+
+    if (!Number.isFinite(qNext) || !Number.isFinite(vNext) || qNext <= minAllowed) {
+      sim.q = Math.max(sim.cfg.k === 1.0 ? 1.0 : 0.05, Number.isFinite(qNext) ? qNext : minAllowed);
       sim.s += h;
       sim.steps += 1;
       sim.stopped = true;
@@ -1278,13 +1367,9 @@
       return sim;
     }
 
-    const aNext = sim.radialAccel(qNext);
-    const vNext = vHalf + 0.5 * aNext * h;
-    const phiNext = sim.phi + (sim.cfg.j / (qMid * qMid)) * h;
-
     sim.q = qNext;
     sim.v = vNext;
-    sim.a = aNext;
+    sim.a = sim.radialAccel(qNext);
     sim.phi = phiNext;
     sim.s += h;
     sim.steps += 1;
@@ -1312,60 +1397,6 @@
     return sim;
   }
 
-  // =========================================================================
-  // 9. FORMULA-SAFE CSV SERIALIZER FOR SHARED EXPERIMENT NOTEBOOK
-  // =========================================================================
-  function escapeCsvCell(rawValue, sanitizeFormula = false) {
-    if (rawValue === null || rawValue === undefined) return "";
-    let str = String(rawValue);
-    // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on free-text notes/strings
-    if (sanitizeFormula && /^[=+\-@\t\r]/.test(str)) {
-      str = `'${str}`;
-    }
-    if (/[",\r\n]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  }
-
-  const NOTEBOOK_COLUMNS = Object.freeze([
-    "id",
-    "timestamp_iso",
-    "chapter",
-    "experiment",
-    "model",
-    "assumptions",
-    "inputs_units",
-    "controlled_variables",
-    "theoretical_prediction",
-    "measured_outcome",
-    "comparison_category",
-    "error_type",
-    "error_value",
-    "numerical_step",
-    "student_note",
-  ]);
-
-  function serializeNotebookCsv(entries) {
-    const headerLine = NOTEBOOK_COLUMNS.join(",");
-    const textCols = new Set([
-      "experiment",
-      "model",
-      "assumptions",
-      "inputs_units",
-      "controlled_variables",
-      "theoretical_prediction",
-      "measured_outcome",
-      "student_note",
-    ]);
-    const lines = [headerLine];
-    for (const entry of entries || []) {
-      const row = NOTEBOOK_COLUMNS.map((col) => escapeCsvCell(entry[col] ?? "", textCols.has(col)));
-      lines.push(row.join(","));
-    }
-    return lines.join("\r\n") + "\r\n";
-  }
-
   return Object.freeze({
     G,
     C,
@@ -1380,7 +1411,6 @@
     B_CRIT_RS,
     RS_EARTH_EXACT_M,
     ASTRO_PRESETS,
-    NOTEBOOK_COLUMNS,
     isValidPositive,
     solarToKg,
     gravitationalParameter,
@@ -1393,6 +1423,8 @@
     radialTidalDifferential,
     staticHoverAcceleration,
     stationaryClockFactor,
+    compressRadiusFromLogT,
+    logTFromCompressRadius,
     evaluateCompressEarth,
     evaluateRadialEscape,
     createVerletOrbitState,
@@ -1403,6 +1435,7 @@
     evaluateTidalProfile,
     fitLogLogTidalSlopes,
     compareMassTideScaling,
+    fitMassTideSlope,
     classifyEMBand,
     evaluateGravitationalRedshift,
     tracePhotonFromInfinity,
@@ -1410,7 +1443,5 @@
     evaluateEffectivePotentialConfig,
     createPerturbationSim,
     stepPerturbationSim,
-    escapeCsvCell,
-    serializeNotebookCsv,
   });
 });

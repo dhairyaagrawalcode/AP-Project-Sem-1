@@ -258,9 +258,9 @@
   const STORIES = {
     1: {
       eyebrow: "CHAPTER 01 / 07 · GENESIS",
-      title: "GENESIS — From Stardust to a Black Hole",
+      title: "From Stardust to a Black Hole",
       subtitle: () =>
-        "Trace a massive star from a molecular cloud through fusion, core collapse, supernova outcomes, event-horizon formation, and regional aftermath.",
+        "Follow a massive star from a gas cloud through fusion, core collapse, and event-horizon formation.",
     },
     2: {
       eyebrow: "CHAPTER 02 / 07 · SPATIAL SCALE",
@@ -280,7 +280,7 @@
       eyebrow: "CHAPTER 04 / 07 · TIDAL GRAVITY",
       title: "Inverse-Square Field vs. Inverse-Cube Tides",
       subtitle: () =>
-        "Tidal stretching Δa = 2GML/r³ (not field strength GM/r²) pulls a body apart. Open Experiments to halve radius or compare stellar vs. supermassive black holes.",
+        "Tidal stretching Δa = 2GML/r³ (not field strength GM/r²) pulls a body apart as you move closer to the horizon.",
     },
     5: {
       eyebrow: "CHAPTER 05 / 07 · GENERAL RELATIVITY",
@@ -405,6 +405,9 @@
 
     hideWelcomeScreen();
     applyStageNow(clamped, true);
+    if (clamped === 1 && window.GenesisController && window.GenesisController.restart) {
+      window.GenesisController.restart();
+    }
   }
 
   function returnToWelcome() {
@@ -1913,10 +1916,6 @@
     // Welcome Page & Home Brand Navigation
     document.getElementById("btn-home")?.addEventListener("click", () => returnToWelcome());
     document.getElementById("btn-welcome-enter")?.addEventListener("click", () => enterExhibition(1));
-    document.getElementById("btn-welcome-presenter")?.addEventListener("click", () => {
-      enterExhibition(1);
-      setTimeout(() => window.HorizonLab?.startPresentation?.(), 180);
-    });
     document.getElementById("btn-welcome-3d")?.addEventListener("click", () => enterExhibition(7));
     document.getElementById("btn-welcome-physics")?.addEventListener("click", () => openPhysicsModal("proof"));
     document.getElementById("btn-welcome-top-physics")?.addEventListener("click", () => openPhysicsModal("proof"));

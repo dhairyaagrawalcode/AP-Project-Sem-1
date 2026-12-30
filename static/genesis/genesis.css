@@ -1,6 +1,5 @@
 /* ==========================================================================
-   EVENT HORIZON — CHAPTER 08: GENESIS (Scoped Styles Only)
-   Preserves all global styles & Chapters 01–07 completely untouched.
+   EVENT HORIZON — CHAPTER 01: GENESIS (Minimal Scoped Styles)
    ========================================================================== */
 
 #genesis-stage {
@@ -17,7 +16,7 @@
   display: none !important;
 }
 
-/* Dedicated full-bleed Genesis 3D/2D interactive viewport (sits above gl-canvas, below UI) */
+/* Full-bleed Genesis 3D/2D interactive viewport */
 #genesis-canvas {
   position: fixed;
   inset: 0;
@@ -34,32 +33,12 @@
   cursor: grabbing;
 }
 
-/* Subtle Opening Question Banner (Stage 01 intro, cleanly above dock — zero header overlap) */
-.gn-question-banner {
-  position: fixed;
-  bottom: 118px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(760px, calc(100vw - 44px));
-  z-index: 4;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: rgba(8, 10, 14, 0.78);
-  border: 1px solid rgba(251, 191, 36, 0.30);
-  backdrop-filter: blur(10px);
-  font-size: 12px;
-  font-style: italic;
-  color: rgba(255, 255, 255, 0.88);
-  text-align: center;
-  pointer-events: none;
-  transition: opacity 0.35s ease;
+#genesis-canvas.gn-split-cursor,
+#genesis-canvas.gn-split-cursor:active {
+  cursor: ew-resize;
 }
 
-.gn-question-banner[hidden] {
-  display: none;
-}
-
-/* Scale-Change / Astrophysical Timescale Pill (Top-Left, Below Topbar) */
+/* Astrophysical Timescale Pill (Top-Left, Below Topbar) */
 .gn-timescale-pill {
   position: fixed;
   top: 76px;
@@ -68,7 +47,7 @@
   max-width: 340px;
   padding: 9px 13px;
   border-radius: 10px;
-  background: rgba(7, 8, 12, 0.82);
+  background: rgba(7, 8, 12, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(12px);
   pointer-events: auto;
@@ -99,279 +78,55 @@
   line-height: 1.3;
 }
 
-/* Collapsible Scientific Inspector Card (Right Side — Progressive Disclosure) */
-.gn-inspector {
-  position: fixed;
-  top: 76px;
-  right: 20px;
-  width: min(350px, calc(100vw - 36px));
-  max-height: calc(100vh - 208px);
-  overflow-y: auto;
-  z-index: 6;
-  border-radius: 12px;
-  background: rgba(7, 8, 12, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(14px);
-  padding: 13px 15px;
-  color: var(--ink);
-  pointer-events: auto;
-  transition: transform 0.28s ease, opacity 0.25s ease;
-}
-
-.gn-inspector.gn-collapsed {
-  max-height: 44px;
-  overflow: hidden;
-  padding-bottom: 10px;
-}
-
-.gn-insp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.gn-insp-stage-tag {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: #fbbf24;
-  text-transform: uppercase;
-}
-
-.gn-insp-title {
-  margin: 2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 15.5px;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1.2;
-}
-
-.gn-insp-toggle {
-  padding: 4px 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 10px;
-  cursor: pointer;
-}
-.gn-insp-toggle:hover {
-  border-color: rgba(255, 255, 255, 0.42);
-}
-
-.gn-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 9px;
-}
-
-.gn-model-badge {
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 9px;
-  letter-spacing: 0.09em;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(255, 255, 255, 0.05);
-}
-.gn-model-badge.analytical { border-color: rgba(56, 189, 248, 0.42); color: #7dd3fc; }
-.gn-model-badge.observational { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
-.gn-model-badge.research { border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
-.gn-model-badge.illustrative { border-color: rgba(255, 255, 255, 0.22); color: rgba(255, 255, 255, 0.68); }
-
-.gn-insp-process {
-  font-size: 11px;
-  font-weight: 600;
-  color: #38bdf8;
-  margin-bottom: 6px;
-}
-
-.gn-insp-summary {
-  margin: 0 0 10px;
-  font-size: 12px;
-  line-height: 1.48;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.gn-eq-strip {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(251, 191, 36, 0.26);
-  font-size: 11.5px;
-  color: #fde68a;
-  margin-bottom: 10px;
-  word-break: break-word;
-}
-
-/* Dynamic SI Readouts Grid inside Inspector */
-.gn-readouts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.gn-ro {
-  padding: 6px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-.gn-ro span {
-  display: block;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.50);
-  text-transform: uppercase;
-}
-
-.gn-ro strong {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: #ffffff;
-}
-
-/* Stage-Specific Interactive Contextual Box inside Inspector */
-.gn-stage-controls {
-  margin-bottom: 9px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.gn-sc-title {
-  font-size: 9.5px;
-  letter-spacing: 0.10em;
-  color: #fbbf24;
-  margin-bottom: 6px;
-  text-transform: uppercase;
-}
-
-.gn-btn-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.gn-mini-btn {
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 10.5px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.gn-mini-btn:hover {
-  border-color: rgba(255, 255, 255, 0.44);
-}
-.gn-mini-btn.active {
-  background: rgba(251, 191, 36, 0.18);
-  border-color: #fbbf24;
-  color: #fde68a;
-  font-weight: 600;
-}
-.gn-mini-btn.cyan.active {
-  background: rgba(56, 189, 248, 0.18);
-  border-color: #38bdf8;
-  color: #bae6fd;
-}
-
-.gn-slider-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 6px;
-}
-.gn-slider-row label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.72);
-}
-.gn-slider-row input[type="range"] {
-  width: 100%;
-  accent-color: #fbbf24;
-}
-
-.gn-transition-note {
-  padding: 7px 9px;
-  border-radius: 7px;
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.24);
-  font-size: 11px;
-  color: #bae6fd;
-  line-height: 1.38;
-  margin-bottom: 8px;
-}
-
-.gn-details {
-  border-top: 1px solid rgba(255, 255, 255, 0.10);
-  padding-top: 7px;
-  margin-top: 6px;
-}
-.gn-details summary {
-  cursor: pointer;
-  font-size: 10px;
-  letter-spacing: 0.09em;
-  color: rgba(255, 255, 255, 0.72);
-  list-style: none;
-}
-.gn-details p {
-  margin: 6px 0 0;
-  font-size: 11.5px;
-  line-height: 1.44;
-  color: rgba(255, 255, 255, 0.74);
-}
-
-/* Optional Light-Cone Pop-in Card on Stage 07 */
-.gn-lightcone-card {
-  position: fixed;
-  left: 20px;
-  bottom: 130px;
-  width: min(370px, calc(100vw - 40px));
-  z-index: 6;
-  border-radius: 12px;
-  background: rgba(6, 7, 11, 0.92);
-  border: 1px solid rgba(251, 191, 36, 0.34);
-  padding: 10px;
-  pointer-events: auto;
-}
-.gn-lightcone-card[hidden] {
-  display: none;
-}
-
 /* Stage 08 Split-Screen Comparison Overlay Bar */
 .gn-split-hud {
   position: fixed;
   left: 50%;
-  bottom: 124px;
+  bottom: 118px;
   transform: translateX(-50%);
-  z-index: 6;
+  z-index: 7;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 14px;
+  gap: 8px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(7, 8, 12, 0.88);
+  background: rgba(8, 10, 15, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
   pointer-events: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 .gn-split-hud[hidden] {
-  display: none;
+  display: none !important;
 }
 .gn-split-hud input[type="range"] {
-  width: 160px;
-  accent-color: #38bdf8;
+  width: 150px;
+  accent-color: #ffffff;
+  cursor: ew-resize;
+}
+.gn-split-jump {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.gn-split-jump:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.40);
+}
+.gn-split-jump.gn-split-before {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.34);
+}
+.gn-split-jump.gn-split-after {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.38);
 }
 
 /* Bottom Dock Scoped Genesis Controls (#s8-dock) */
@@ -379,7 +134,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: min(1140px, calc(100vw - 24px));
+  width: min(860px, calc(100vw - 24px));
 }
 
 .gn-stage-strip {
@@ -391,17 +146,17 @@
 }
 
 .gn-stage-pill {
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.03);
   color: rgba(255, 255, 255, 0.68);
-  font-size: 10px;
+  font-size: 10.5px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .gn-stage-pill:hover {
-  border-color: rgba(255, 255, 255, 0.36);
+  border-color: rgba(255, 255, 255, 0.38);
   color: #ffffff;
 }
 .gn-stage-pill.active {
@@ -415,12 +170,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .gn-transport-row .ctrl-btn {
-  padding: 5px 9px;
+  padding: 5px 10px;
   font-size: 11px;
   white-space: nowrap;
 }
@@ -428,9 +183,9 @@
 .gn-timeline-wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 110px;
-  flex: 0 1 155px;
+  min-width: 120px;
+  flex: 1 1 160px;
+  max-width: 240px;
 }
 .gn-timeline-wrap input[type="range"] {
   width: 100%;
@@ -505,32 +260,27 @@
   color: rgba(255, 255, 255, 0.74);
 }
 
-/* Laptop Short-Screen Responsiveness */
-@media (max-height: 760px) {
-  .gn-question-banner {
-    top: 132px;
-    font-size: 11px;
-    padding: 5px 12px;
-  }
-  .gn-inspector {
-    top: 66px;
-    max-height: calc(100vh - 186px);
-    width: 318px;
-    padding: 10px 12px;
-  }
+/* Short Laptop & Narrow Screen Responsiveness */
+@media (max-width: 1320px) {
   .gn-timescale-pill {
-    top: 66px;
-    max-width: 280px;
-    padding: 7px 10px;
+    top: calc(var(--plaque-bottom, 152px) + 10px);
   }
 }
 
-@media (max-width: 960px) {
+@media (max-height: 760px) {
   .gn-timescale-pill {
-    display: none;
+    max-width: 280px;
+    padding: 7px 10px;
   }
-  .gn-inspector {
-    width: min(320px, calc(100vw - 24px));
-    right: 12px;
+  .gn-split-hud {
+    bottom: 108px;
+  }
+}
+
+@media (max-width: 720px) {
+  .gn-timescale-pill {
+    left: 10px;
+    max-width: calc(100vw - 20px);
+    padding: 6px 10px;
   }
 }

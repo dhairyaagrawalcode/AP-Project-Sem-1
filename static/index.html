@@ -44,9 +44,6 @@
           <span>Enter Exhibition</span>
           <span class="cta-arrow" aria-hidden="true">&rarr;</span>
         </button>
-        <button type="button" id="btn-welcome-presenter" class="welcome-cta-secondary">
-          Guided Tour (01&ndash;07)
-        </button>
         <button type="button" id="btn-welcome-3d" class="welcome-cta-secondary" data-term="schwarzschild-lensing">
           Explore 3D Horizon
         </button>
@@ -133,24 +130,6 @@
         </button>
 
         <div id="tools-dropdown-menu" class="tools-dropdown" role="menu" aria-labelledby="btn-tools-menu" hidden>
-          <button type="button" id="btn-lab-drawer" class="tools-item" role="menuitem" aria-expanded="false" aria-controls="physics-lab-drawer">
-            <span class="tools-item-main">
-              <strong>Experiments</strong>
-              <small>Chapter physics lab &amp; scientific graphs</small>
-            </span>
-            <span id="tools-lab-pill" class="tools-pill mono">OPEN</span>
-          </button>
-
-          <button type="button" id="btn-guided-demo" class="tools-item" role="menuitem">
-            <span class="tools-item-main">
-              <strong>Guided Exhibition Tour</strong>
-              <small>Step-by-step walkthrough, implementation &amp; insights</small>
-            </span>
-            <span id="tools-demo-pill" class="tools-pill mono">7 STAGES</span>
-          </button>
-
-          <div class="tools-divider" role="separator"></div>
-
           <button type="button" id="btn-physics-modal" class="tools-item" role="menuitem" data-term="physics-dossier">
             <span class="tools-item-main">
               <strong>Physics &amp; Papers</strong>
@@ -179,17 +158,13 @@
   <!-- Centered Editorial Chapter Header (Consistent Position Across ALL 7 Chapters) -->
   <section id="story-plaque" class="story-plaque" aria-live="polite" tabindex="-1">
     <p id="story-eyebrow" class="eyebrow mono">CHAPTER 01 / 07 &middot; GENESIS</p>
-    <h2 id="story-title">GENESIS &mdash; From Stardust to a Black Hole</h2>
-    <p id="story-subtitle">Trace a massive star from a molecular cloud through fusion, core collapse, supernova outcomes, event-horizon formation, and regional aftermath.</p>
+    <h2 id="story-title">From Stardust to a Black Hole</h2>
+    <p id="story-subtitle">Follow a massive star from a gas cloud through fusion, core collapse, and event-horizon formation.</p>
   </section>
 
   <!-- Chapter 01: GENESIS — From Stardust to a Black Hole (Scoped Modular Stage) -->
   <section id="genesis-stage" aria-label="Genesis — From Stardust to a Black Hole" hidden>
     <canvas id="genesis-canvas" aria-label="Interactive 3D stellar evolution and black hole formation visualization"></canvas>
-
-    <div id="gn-question-banner" class="gn-question-banner">
-      &ldquo;How can a star that shines for millions of years collapse in seconds and create a region from which even light cannot escape?&rdquo;
-    </div>
 
     <div class="gn-timescale-pill" aria-label="Astrophysical timescale vs educational playback">
       <div class="gn-ts-row mono">
@@ -200,31 +175,12 @@
       <div id="gn-timescale-scale" class="gn-ts-scale mono">Scale: ~10&#185;&#8310; m cloud core</div>
     </div>
 
-    <aside id="gn-inspector" class="gn-inspector" aria-label="Genesis scientific information panel">
-      <div class="gn-insp-head">
-        <div>
-          <div id="gn-insp-stage-tag" class="gn-insp-stage-tag mono">STAGE 01 / 08 &middot; GUIDED JOURNEY</div>
-          <h3 id="gn-insp-title" class="gn-insp-title">Molecular Cloud and Protostar</h3>
-        </div>
-        <button type="button" id="gn-insp-toggle" class="gn-insp-toggle mono">Hide</button>
-      </div>
-      <div id="gn-inspector-body"></div>
-    </aside>
-
-    <!-- Stage 07 Optional Painlevé–Gullstrand Light-Cone Spacetime Card -->
-    <div id="gn-lightcone-card" class="gn-lightcone-card" hidden>
-      <canvas id="gn-lightcone-canvas" width="350" height="196" style="width:100%;height:196px;display:block;border-radius:8px;"></canvas>
-      <div class="gn-slider-row" style="margin-top:6px;">
-        <label><span class="mono">Probe Radius r / R<sub>s</sub></span><strong id="gn-lc-probe-val" class="mono">1.00 R<sub>s</sub></strong></label>
-        <input type="range" id="gn-lc-probe" min="0.30" max="3.00" step="0.05" value="1.00">
-      </div>
-    </div>
-
-    <!-- Stage 08 Synchronized Before/After Comparison Slider -->
+    <!-- Stage 08 Synchronized Before/After Comparison Bar -->
     <div id="gn-split-hud" class="gn-split-hud mono" hidden>
-      <span style="font-size:10px;color:#7dd3fc;">BEFORE</span>
+      <button type="button" class="gn-split-jump gn-split-before" data-gn-split="90">Before</button>
       <input type="range" id="gn-split-slider" min="8" max="92" step="1" value="50" aria-label="Before and after split comparison slider">
-      <span style="font-size:10px;color:#fbbf24;">AFTER</span>
+      <button type="button" class="gn-split-jump gn-split-after" data-gn-split="10">After</button>
+      <button type="button" class="gn-split-jump" data-gn-split="50">50 / 50</button>
     </div>
   </section>
 
@@ -270,18 +226,15 @@
           </div>
           <div class="gn-transport-row">
             <button type="button" id="gn-play" class="ctrl-btn primary">Pause</button>
-            <button type="button" id="gn-prev" class="ctrl-btn" title="Previous Genesis stage">&larr;</button>
-            <button type="button" id="gn-next" class="ctrl-btn" title="Next Genesis stage">&rarr;</button>
-            <button type="button" id="gn-restart-all" class="ctrl-btn" title="Restart complete journey">Restart</button>
+            <button type="button" id="gn-prev" class="ctrl-btn" aria-label="Previous Genesis stage" title="Previous stage">&larr;</button>
+            <button type="button" id="gn-next" class="ctrl-btn" aria-label="Next Genesis stage" title="Next stage">&rarr;</button>
             <div class="gn-timeline-wrap">
               <input type="range" id="gn-timeline" min="0" max="1000" step="1" value="0" aria-label="Genesis journey timeline scrubber">
             </div>
-            <button type="button" id="gn-speed-btn" class="ctrl-btn mono" title="Cycle playback speed (0.25x–4x)">1&times;</button>
+            <button type="button" id="gn-speed-btn" class="ctrl-btn mono" title="Cycle playback speed">1&times;</button>
+            <button type="button" id="gn-restart-all" class="ctrl-btn" title="Restart from Stage 01">Restart</button>
             <span class="strip-sep" aria-hidden="true"></span>
-            <button type="button" id="gn-tog-vectors" class="ctrl-btn active" aria-pressed="true" title="Toggle gravity & pressure vectors">Vectors</button>
-            <button type="button" id="gn-tog-labels" class="ctrl-btn active" aria-pressed="true" title="Toggle scientific annotations">Labels</button>
-            <button type="button" id="gn-cam-reset" class="ctrl-btn" title="Reset 3D camera">Reset Cam</button>
-            <button type="button" id="gn-open-lab" class="ctrl-btn primary" title="Open Chapter 01 Physics Lab">Fate &amp; Lab</button>
+            <button type="button" id="gn-tog-labels" class="ctrl-btn active" aria-pressed="true" title="Toggle labels">Labels</button>
           </div>
         </div>
       </div>
@@ -915,53 +868,6 @@
       </article>
     </div>
   </dialog>
-
-  <!-- Collapsible Physics Lab Drawer (Animated Slide-In Panel on Desktop / Sheet on Mobile) -->
-  <aside id="physics-lab-drawer" class="lab-drawer" aria-label="Interactive Physics Experiments" aria-hidden="true">
-    <header class="lab-drawer-head">
-      <div class="lab-drawer-heading">
-        <span class="lab-drawer-eyebrow mono">PHYSICS LAB &middot; LIVE SI ENGINE</span>
-        <h3 id="lab-drawer-title" class="lab-drawer-title">Experiments</h3>
-      </div>
-      <button type="button" id="btn-lab-close" class="lab-close-btn" aria-label="Close Physics Lab">&times;</button>
-    </header>
-    <div id="lab-drawer-tabs" class="lab-drawer-tabs" role="tablist"></div>
-    <div id="lab-drawer-body" class="lab-drawer-body"></div>
-  </aside>
-
-  <!-- Linear Guided Exhibition Tour Bar (Compact Ribbon + Expandable Concept/Code/Insight Card) -->
-  <aside id="guided-demo-bar" class="guided-bar" aria-label="Guided Exhibition Tour" aria-hidden="true">
-    <div class="guided-progress-track"><div id="guided-progress-fill" class="guided-progress-fill"></div></div>
-
-    <!-- Expandable Stage Details (Overview / Implementation / Key Insight) -->
-    <div id="guided-details-pane" class="guided-details" hidden>
-      <div class="guided-detail-tabs" role="tablist" aria-label="Stage details">
-        <button type="button" class="guided-dtab active" data-gdtab="what" role="tab" aria-selected="true">01 &middot; Concept &amp; Physics</button>
-        <button type="button" class="guided-dtab" data-gdtab="how" role="tab" aria-selected="false">02 &middot; Implementation &amp; Code</button>
-        <button type="button" class="guided-dtab" data-gdtab="qa" role="tab" aria-selected="false">03 &middot; Key Question</button>
-      </div>
-      <div id="guided-detail-body" class="guided-detail-body"></div>
-    </div>
-
-    <div class="guided-stepper-row">
-      <div id="guided-step-dots" class="guided-step-dots" aria-label="Tour stages"></div>
-      <span class="mono guided-tag">STAGE <strong id="guided-step-count">01 / 07</strong></span>
-    </div>
-
-    <div class="guided-row">
-      <div class="guided-copy">
-        <div id="guided-step-title" class="guided-title"></div>
-        <p id="guided-step-text" class="guided-text"></p>
-      </div>
-      <div class="guided-actions">
-        <button type="button" id="guided-run-action" class="lab-btn accent" title="Run this stage's live physics demonstration">&#9654; Live Demo</button>
-        <button type="button" id="guided-toggle-notes" class="lab-btn" aria-expanded="false">Details &amp; Code &#9652;</button>
-        <button type="button" id="guided-prev" class="lab-btn" aria-label="Previous stage">&larr;</button>
-        <button type="button" id="guided-next" class="lab-btn primary">Next &rarr;</button>
-        <button type="button" id="guided-exit" class="lab-btn" title="Exit guided tour">Exit</button>
-      </div>
-    </div>
-  </aside>
 
   <!-- Top-Layer Hover Glossary Tooltip Box (Floats Above Both Canvas & Dossier Dialog) -->
   <div id="glossary-tooltip" class="glossary-tip" popover="manual" role="tooltip" hidden>

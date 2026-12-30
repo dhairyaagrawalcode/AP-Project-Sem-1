@@ -1612,10 +1612,10 @@
       short: "01 Genesis",
       title: "Stage 01 · GENESIS: From Stardust to a Black Hole (Chapter 01)",
       text: "Follow a massive star across 8 stages from molecular cloud to core collapse, supernova outcomes, horizon formation, and Quiet Black Hole aftermath.",
-      demoLabel: "▶ Demo: Open Stellar Fate & Nuclear Lab",
+      demoLabel: "▶ Demo: Jump to Core Collapse",
       bullets: [
         "<strong>Complete physical chain:</strong> Gravitational contraction (t_ff), hydrostatic equilibrium (dP/dr = −GMρ/r²), AME2020 nuclear binding energy peak (⁶²Ni > ⁵⁶Fe), and Chandrasekhar instability (M_Ch ≈ 5.83 Yₑ² M☉).",
-        "<strong>Honest outcomes:</strong> Explore Successful Supernova → NS, Failed Explosion → Direct BH, and Fallback SN → BH, plus Painlevé–Gullstrand light cones and Before/After Quiet Black Hole lensing.",
+        "<strong>Honest outcomes:</strong> Explore Successful Supernova → NS, Failed Explosion → Direct BH, and Fallback SN → BH, plus Before/After black hole comparison.",
       ],
       eqHtml:
         mEq(`<span class="math-sym"><var>t</var><sub>ff</sub></span><span class="math-op">=</span>${mSqrt(mFrac(`3&pi;`, `32<var>G</var><var>&rho;</var>`))}`) +
@@ -1627,15 +1627,14 @@
       enter: () => { closeLabDrawer(); window.HorizonApp?.goStage(1); window.GenesisController?.goToStage(0, true); },
       runDemo: () => {
         window.HorizonApp?.goStage(1);
-        labState.activeTab[1] = "gn_nuclear";
-        openLabDrawer(1);
+        window.GenesisController?.goToStage(4, true);
       },
     },
     {
       short: "02 Scale",
       title: "Stage 02 · Spatial Scale & Shell Theorem (Chapter 02)",
       text: "Compare Earth's 8.87 mm horizon with a 10 M☉ black hole (29.53 km) and test Newton's Shell Theorem.",
-      demoLabel: "▶ Demo: Compress Earth → Rₛ",
+      demoLabel: "▶ Demo: Scale to 50 M☉",
       bullets: [
         "<strong>Main question:</strong> Where does Newtonian gravity work, and where does Einstein's General Relativity take over?",
         "<strong>What you see:</strong> Shrinking Earth's mass into 8.87 mm rockets surface gravity up by 1/R², yet a satellite at 10,000 km feels zero change (Shell Theorem).",
@@ -1644,82 +1643,66 @@
         mEq(`<span class="math-sym"><var>R</var><sub>s</sub></span><span class="math-op">=</span>${mFrac(`2<var>G</var><var>M</var>`, `<var>c</var><sup>2</sup>`)}`) +
         mEq(`<span class="math-sym"><var>g</var></span><span class="math-op">=</span>${mFrac(`<var>G</var><var>M</var>`, `<var>r</var><sup>2</sup>`)}`),
       eqKey: "Rₛ = event horizon radius · G = gravitational constant · M = mass · c = speed of light · r = distance from center.",
-      how: "Exact SI constants (CODATA 2022) in <code>static/physics_lab.js</code> (<code>compressRadiusFromLogT</code>, <code>evaluateCompressEarth</code>) paired with 3D WebGL globes in <code>static/schwarzschild3d.js</code>. A logarithmic slider maps 6,371 km down to exact Rₛ.",
+      how: "Exact SI constants (CODATA 2022) in <code>static/physics_lab.js</code> paired with 3D WebGL globes in <code>static/schwarzschild3d.js</code>.",
       qaQ: "If the Sun became a 1 M☉ black hole, would Earth get sucked in?",
       qaA: "No. Outside a spherical mass, gravity GM/r² depends only on total mass M and distance r. Earth's orbit at 1 AU would stay unchanged, though sunlight would vanish.",
       enter: () => { window.HorizonApp?.goStage(2); window.HorizonApp?.setStellarMass(10); closeLabDrawer(); },
       runDemo: () => {
         window.HorizonApp?.goStage(2);
-        labState.activeTab[2] = "exp01";
-        openLabDrawer(2);
-        labState.exp01.logT = 0.0;
-        labState.exp01.animating = true;
-        const cb = document.getElementById("lab-e1-compress");
-        if (cb) cb.textContent = "Pause";
-        updateCh1UI();
+        window.HorizonApp?.setStellarMass(50);
       },
     },
     {
       short: "03 Escape",
       title: "Stage 03 · Escape Barrier & Velocity Verlet Orbits (Chapter 03)",
       text: "Compare rockets (v < c) vs. light, see why 1 Rₛ blocks all launches, and test orbital accuracy.",
-      demoLabel: "▶ Demo: Verlet Orbit + Convergence",
+      demoLabel: "▶ Demo: Launch Probes",
       bullets: [
         "<strong>Escape barrier:</strong> Leaving Earth takes 11.19 km/s; at 2 Rₛ it takes 70.7% of light speed; at 1 Rₛ nothing can launch or escape.",
-        "<strong>Orbital lab:</strong> Velocity Verlet simulates circles, ellipses, parabolas, and hyperbolas at 100 Rₛ — cutting step size 10× cuts error 100×.",
+        "<strong>Orbital lab:</strong> Compare rockets (v < c) against light (c) across Earth, 2 Rₛ, and the 1 Rₛ horizon.",
       ],
       eqHtml:
         mEq(`<span class="math-sym"><var>v</var><sub>esc</sub></span><span class="math-op">=</span>${mSqrt(mFrac(`2<var>G</var><var>M</var>`, `<var>r</var>`))}<span class="math-op">=</span>${mFrac(`<var>c</var>`, mSqrt(`<var>q</var>`))}`) +
         mEq(`<span class="math-sym"><var>T</var><sub>0</sub></span><span class="math-op">=</span>2&pi;${mSqrt(mFrac(`<var>r</var><sub>0</sub><sup>3</sup>`, `<var>G</var><var>M</var>`))}`),
       eqKey: "q = r / Rₛ (must be > 1) · v_esc = escape speed · T₀ = circular orbital period.",
-      how: "<code>evaluateRadialEscape</code> rejects r ≤ Rₛ cleanly in both JS and Python. <code>stepVerletOrbit</code> &amp; <code>runVerletConvergenceTest</code> in <code>static/physics_lab.js</code> use symplectic Velocity Verlet with interpolated period measurement.",
+      how: "<code>evaluateRadialEscape</code> rejects r ≤ Rₛ cleanly in both JS and Python.",
       qaQ: "Why use Velocity Verlet instead of simple Euler stepping for orbits?",
       qaA: "Euler adds artificial energy every step so circular orbits spiral outward. Velocity Verlet is symplectic and time-reversible, keeping energy bounded with 2nd-order O(Δt²) accuracy.",
       enter: () => { window.HorizonApp?.goStage(3); closeLabDrawer(); },
       runDemo: () => {
         window.HorizonApp?.goStage(3);
-        labState.activeTab[3] = "exp02b";
-        labState.exp02.convergenceRows = HP.runVerletConvergenceTest(getActiveStellarMassSolar(), 100);
-        labState.exp02.activePlot = "conv";
-        openLabDrawer(3);
+        document.getElementById("s2-launch")?.click();
       },
     },
     {
       short: "04 Gravity",
       title: "Stage 04 · Gravity Field vs. Tidal Stretching (Chapter 04)",
       text: "See why 1/r³ tidal stretching (not 1/r² gravity) rips objects apart — and why bigger black holes are gentler.",
-      demoLabel: "▶ Demo: Halve 4 Rₛ → 2 Rₛ (4× vs 8×)",
+      demoLabel: "▶ Demo: Drop & Stretch @ 2 Rₛ",
       bullets: [
         "<strong>4× vs. 8× rule:</strong> Cutting distance in half makes gravity 4× stronger (1/r²), but head-to-foot stretching 8× stronger (1/r³).",
-        "<strong>Supermassive surprise:</strong> At 2 Rₛ, tidal stretch drops as 1/M² — crossing M87*'s horizon feels gentler than standing on Earth!",
+        "<strong>Supermassive surprise:</strong> At 2 Rₛ, tidal stretch drops as 1/M² — supermassive horizons are far gentler than stellar ones.",
       ],
       eqHtml:
         mEq(`<span class="math-sym">&Delta;<var>a</var></span><span class="math-op">=</span>${mFrac(`2<var>G</var><var>M</var><var>L</var>`, `<var>r</var><sup>3</sup>`)}`) +
         mEq(`<span class="math-sym">&Delta;<var>a</var>(<var>q</var>)</span><span class="math-op">=</span>${mFrac(`<var>c</var><sup>6</sup><var>L</var>`, `4<var>q</var><sup>3</sup><var>G</var><sup>2</sup><var>M</var><sup>2</sup>`)}`),
       eqKey: "Δa = radial tidal stretch across length L = 2 m · At fixed q, doubling M cuts tide by 4×.",
-      how: "<code>evaluateTidalProfile</code>, <code>fitLogLogTidalSlopes</code> (real least-squares slope fitting), and <code>compareMassTideScaling</code> in <code>static/physics_lab.js</code>.",
+      how: "<code>evaluateTidalProfile</code> and <code>compareMassTideScaling</code> in <code>static/physics_lab.js</code>.",
       qaQ: "Does crossing the ISCO (3 Rₛ) automatically tear an object apart?",
       qaA: "No. ISCO is purely an orbital stability limit (V″ = 0). Actual tearing depends on the object's size, density, and strength — stars can pass 3 Rₛ of supermassive black holes intact.",
       enter: () => { window.HorizonApp?.goStage(4); window.HorizonApp?.setStellarMass(50); closeLabDrawer(); },
       runDemo: () => {
         window.HorizonApp?.goStage(4);
         window.HorizonApp?.setStellarMass(50);
-        labState.activeTab[4] = "exp03";
-        const p4 = HP.evaluateTidalProfile(50, 4.0, 2.0);
-        const p2 = HP.evaluateTidalProfile(50, 2.0, 2.0);
-        labState.exp03.compareBefore = p4;
-        labState.exp03.compareAfter = p2;
-        labState.exp03.recordedPoints = [p4, p2];
-        labState.exp03.plotMode = "loglog";
         window.HorizonApp?.setStage3Q(2.0);
-        openLabDrawer(4);
+        document.getElementById("s3-mode-drop")?.click();
       },
     },
     {
       short: "05 Time",
       title: "Stage 05 · Slowing Clocks & Redshifted Light (Chapter 05)",
       text: "Watch 60 Earth seconds equal 42.43 s at 2 Rₛ and see green 550 nm light stretch into invisible Infrared.",
-      demoLabel: "▶ Demo: Run 60 s + 550 nm Redshift",
+      demoLabel: "▶ Demo: Run 60 s Clock Test",
       bullets: [
         "<strong>Slowing time:</strong> A clock hovering at q = 2 Rₛ ticks at 70.7% of Earth's rate (42.43 s for every 60 s on Earth).",
         "<strong>Color shift:</strong> Climbing out of gravity stretches green 550 nm light to 777.82 nm — completely invisible Infrared.",
@@ -1736,16 +1719,13 @@
         window.HorizonApp?.goStage(5);
         window.HorizonApp?.setStage4Q(2.0);
         document.getElementById("s4-run60")?.click();
-        labState.activeTab[5] = "exp06";
-        labState.exp06.emittedNm = 550;
-        openLabDrawer(5);
       },
     },
     {
       short: "06 Anatomy",
       title: "Stage 06 · Bending Light & The Dark Shadow (Chapter 06)",
       text: "Trace real RK4 light paths around a black hole and pinpoint the 2.598 Rₛ capture edge.",
-      demoLabel: "▶ Demo: Fire B = 10 Photon (RK4)",
+      demoLabel: "▶ Demo: Fire Photons (RK4)",
       bullets: [
         "<strong>Weak vs. strong bending:</strong> At impact parameter B = 10, the simple weak formula gives 11.46°, while full General Relativity bends light 13.53°.",
         "<strong>Capture shadow:</strong> Any ray aimed closer than 2.598 Rₛ gets captured, creating a shadow 2.6× wider than the horizon.",
@@ -1760,12 +1740,7 @@
       enter: () => { window.HorizonApp?.goStage(6); closeLabDrawer(); },
       runDemo: () => {
         window.HorizonApp?.goStage(6);
-        labState.activeTab[6] = "exp07";
-        labState.exp07.B = 10;
-        labState.exp07.result = HP.tracePhotonFromInfinity(10, { baseDPhi: 0.002 });
-        labState.exp07.animFrac = 0.05;
-        labState.exp07.animating = true;
-        openLabDrawer(6);
+        document.getElementById("s5-fire-rays")?.click();
       },
     },
     {

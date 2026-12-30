@@ -924,10 +924,136 @@
     }
   }
 
+  // Clean 2D-Clipped Black Hole Renderer for Stage 08 Before/After (zero WebGL bleed-through!)
+  function drawClippedBlackHole(ctx, cx, cy, rShadow, time, quietMode) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (quietMode) {
+      // Quiet Black Hole: no accretion disk — pure dark shadow + subtle gravitational lensing halo
+      const lens = ctx.createRadialGradient(0, 0, rShadow * 0.94, 0, 0, rShadow * 2.1);
+      lens.addColorStop(0, "rgba(255, 255, 255, 0)");
+      lens.addColorStop(0.10, "rgba(226, 232, 240, 0.34)");
+      lens.addColorStop(0.24, "rgba(148, 163, 184, 0.14)");
+      lens.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = lens;
+      ctx.beginPath();
+      ctx.arc(0, 0, rShadow * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pitch-black shadow core
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.arc(0, 0, rShadow, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle photon-ring Einstein shimmer
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rShadow * 1.03, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+
+    ctx.rotate(-0.18);
+
+    // 1. Soft outer relativistic glow
+    const halo = ctx.createRadialGradient(0, 0, rShadow * 0.9, 0, 0, rShadow * 3.1);
+    halo.addColorStop(0, "rgba(255, 214, 150, 0.45)");
+    halo.addColorStop(0.38, "rgba(249, 115, 22, 0.18)");
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, rShadow * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Gravitationally lensed far-side disk arcs (top & bottom over shadow)
+    for (const sign of [-1, 1]) {
+      ctx.save();
+      ctx.scale(1.0, sign * 0.88);
+      const arcG = ctx.createRadialGradient(-rShadow * 0.15, 0, rShadow * 0.95, 0, 0, rShadow * 1.68);
+      arcG.addColorStop(0, "rgba(255, 248, 220, 0.88)");
+      arcG.addColorStop(0.35, "rgba(251, 191, 36, 0.62)");
+      arcG.addColorStop(0.75, "rgba(234, 88, 12, 0.24)");
+      arcG.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = arcG;
+      ctx.beginPath();
+      ctx.arc(0, 0, rShadow * 1.68, Math.PI, 0, false);
+      ctx.arc(0, 0, rShadow * 0.96, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Back half of tilted equatorial accretion disk
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-rShadow * 3.4, -rShadow * 1.6, rShadow * 6.8, rShadow * 1.6);
+    ctx.clip();
+    drawDiskEllipse(ctx, rShadow, time);
+    ctx.restore();
+
+    // 4. Pitch-black shadow core + crisp photon ring
+    ctx.fillStyle = "#000000";
+    ctx.beginPath();
+    ctx.arc(0, 0, rShadow, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 243, 210, 0.92)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, rShadow * 1.02, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 5. Front half of tilted equatorial accretion disk crossing in front of shadow
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-rShadow * 3.4, 0, rShadow * 6.8, rShadow * 1.6);
+    ctx.clip();
+    drawDiskEllipse(ctx, rShadow, time);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawDiskEllipse(ctx, rShadow, time) {
+    ctx.save();
+    ctx.scale(1.0, 0.28);
+    // Doppler-beamed gradient (brighter blue-white left approaching side, deeper orange-red right)
+    const dg = ctx.createLinearGradient(-rShadow * 2.9, 0, rShadow * 2.9, 0);
+    dg.addColorStop(0.0, "rgba(255, 244, 214, 0.0)");
+    dg.addColorStop(0.18, "rgba(255, 244, 214, 0.96)");
+    dg.addColorStop(0.38, "rgba(253, 224, 140, 0.92)");
+    dg.addColorStop(0.62, "rgba(249, 115, 22, 0.72)");
+    dg.addColorStop(0.84, "rgba(180, 50, 12, 0.42)");
+    dg.addColorStop(1.0, "rgba(120, 24, 8, 0.0)");
+
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.arc(0, 0, rShadow * 2.95, 0, Math.PI * 2);
+    ctx.arc(0, 0, rShadow * 1.04, 0, Math.PI * 2, true);
+    ctx.fill();
+
+    // Subtle rotating plasma streaks
+    ctx.strokeStyle = "rgba(255, 250, 230, 0.32)";
+    ctx.lineWidth = 2.0;
+    for (let i = 0; i < 4; i++) {
+      const a0 = time * (0.65 + i * 0.14) + i * 1.55;
+      const rad = rShadow * (1.32 + i * 0.36);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, a0, a0 + 1.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // STAGE 08: Before vs. After Regional Environment & Quiet Black Hole
   function renderStage08(ctx, st, geo) {
     const { cx, cy, scale, w, h } = geo;
-    const splitX = Math.max(80, Math.min(w - 80, w * st.splitPos));
+    const splitX = Math.max(56, Math.min(w - 56, w * st.splitPos));
 
     // Exact Blaauw (1961) mass-loss orbit math
     const mInit = st.aftermathInitialMassSolar * GP.M_SUN;
@@ -944,15 +1070,16 @@
     ctx.rect(0, 0, splitX, h);
     ctx.clip();
 
-    // Subtle warm ambient interstellar gas
-    const amb = ctx.createRadialGradient(cx, cy, scale * 0.25, cx, cy, scale * 1.45);
-    amb.addColorStop(0, "rgba(96, 165, 250, 0.14)");
+    // Subtle cool blue starlight glow
+    const amb = ctx.createRadialGradient(cx, cy, scale * 0.18, cx, cy, scale * 1.55);
+    amb.addColorStop(0, "rgba(96, 165, 250, 0.22)");
+    amb.addColorStop(0.55, "rgba(30, 64, 175, 0.08)");
     amb.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = amb;
     ctx.fillRect(0, 0, splitX, h);
 
     // Circular orbit before collapse
-    ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.65)";
     ctx.lineWidth = 1.6;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();
@@ -960,21 +1087,13 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Orbiting test body (BEFORE)
+    // Orbiting companion body (BEFORE)
     const bx = cx + Math.cos(angle) * orbitPx;
     const by = cy + Math.sin(angle) * orbitPx;
     ctx.fillStyle = "#38bdf8";
     ctx.beginPath();
     ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
     ctx.fill();
-
-    // Field reference arrows (BEFORE)
-    if (st.showVectors) {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3;
-        drawArrow(ctx, cx + Math.cos(a) * (orbitPx * 1.16), cy + Math.sin(a) * (orbitPx * 1.16), cx + Math.cos(a) * (orbitPx * 0.96), cy + Math.sin(a) * (orbitPx * 0.96), "rgba(125, 211, 252, 0.72)", 1.6);
-      }
-    }
 
     // Luminous massive progenitor star
     drawMassiveStarSphere(ctx, cx, cy, scale * 0.34, st.simTime, {
@@ -983,18 +1102,21 @@
       showProminences: true,
     });
 
-    // Left badge (cleanly above BEFORE/AFTER slider pill)
-    ctx.fillStyle = "rgba(8, 12, 22, 0.78)";
-    ctx.fillRect(24, h - 224, 198, 42);
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-    ctx.strokeRect(24, h - 224, 198, 42);
+    // Clean BEFORE pill (bottom-left above slider/dock — zero collision with header or inspector)
+    const badgeY = h - 208;
+    const leftBadgeW = 196;
+    const lx = Math.max(18, Math.min(24, splitX - leftBadgeW - 14));
+    ctx.fillStyle = "rgba(8, 12, 22, 0.84)";
+    ctx.fillRect(lx, badgeY, leftBadgeW, 42);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.50)";
+    ctx.strokeRect(lx, badgeY, leftBadgeW, 42);
     ctx.fillStyle = "#7dd3fc";
     ctx.font = '700 10.5px "SF Mono", ui-monospace, monospace';
     ctx.textAlign = "left";
-    ctx.fillText("BEFORE COLLAPSE", 34, h - 206);
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillText("BEFORE COLLAPSE", lx + 10, badgeY + 17);
+    ctx.fillStyle = "rgba(255,255,255,0.78)";
     ctx.font = '500 10px "SF Mono", ui-monospace, monospace';
-    ctx.fillText(`${st.aftermathInitialMassSolar.toFixed(0)} M☉ Star · Circular Orbit`, 34, h - 191);
+    ctx.fillText(`${st.aftermathInitialMassSolar.toFixed(0)} M☉ Star · Circular Orbit`, lx + 10, badgeY + 32);
     ctx.restore();
 
     // ---- RIGHT CLIP: AFTER COLLAPSE ----
@@ -1003,37 +1125,39 @@
     ctx.rect(splitX, 0, w - splitX, h);
     ctx.clip();
 
-    // Expanding supernova remnant debris shell (only if mass was lost and phase != before)
+    // Subtle dark obsidian veil so AFTER side reads crisply distinct from BEFORE
+    ctx.fillStyle = "rgba(2, 3, 7, 0.32)";
+    ctx.fillRect(splitX, 0, w - splitX, h);
+
+    // Expanding supernova remnant debris shell (when star exploded and lost mass)
     const massLost = orbRes.massLossFraction > 0.02 && st.scenario !== "failed_bh";
     if (massLost && st.showParticles) {
-      const remExp = st.aftermathPhase === "immediate" ? 0.52 : 1.04;
-      const rr = scale * remExp;
-      const sg = ctx.createRadialGradient(cx, cy, rr * 0.75, cx, cy, rr * 1.18);
+      const rr = scale * 1.02;
+      const sg = ctx.createRadialGradient(cx, cy, rr * 0.74, cx, cy, rr * 1.16);
       sg.addColorStop(0, "rgba(0,0,0,0)");
-      sg.addColorStop(0.55, "rgba(251, 146, 60, 0.22)");
-      sg.addColorStop(0.85, "rgba(56, 189, 248, 0.22)");
+      sg.addColorStop(0.55, "rgba(251, 146, 60, 0.20)");
+      sg.addColorStop(0.84, "rgba(56, 189, 248, 0.16)");
       sg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sg;
       ctx.beginPath();
-      ctx.arc(cx, cy, rr * 1.18, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rr * 1.16, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Modified orbit after mass loss (bound ellipse or hyperbolic escape!)
     ctx.strokeStyle = orbRes.bound ? "#fbbf24" : "#fb7185";
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.9;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
     if (orbRes.bound && orbRes.semiMajorAxisAfter_m) {
       const aRatio = orbRes.semiMajorAxisAfter_m / rOrbitM;
       const e = Math.min(0.82, orbRes.eccentricity);
-      const aPx = orbitPx * Math.min(1.55, aRatio);
+      const aPx = orbitPx * Math.min(1.52, aRatio);
       const bPx = aPx * Math.sqrt(Math.max(0.1, 1 - e * e));
       const cFocus = aPx * e;
       ctx.ellipse(cx - cFocus, cy, aPx, bPx, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Orbiting test body on new elliptical path
       const ex = (cx - cFocus) + Math.cos(angle * 0.72) * aPx;
       const ey = cy + Math.sin(angle * 0.72) * bPx;
       ctx.fillStyle = "#fbbf24";
@@ -1041,91 +1165,79 @@
       ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Unbound >50% instantaneous mass loss -> hyperbolic escape trajectory!
       ctx.moveTo(cx + orbitPx, cy);
-      ctx.quadraticCurveTo(cx + orbitPx * 1.05, cy - orbitPx * 0.9, cx + orbitPx * 1.8, cy - orbitPx * 1.35);
+      ctx.quadraticCurveTo(cx + orbitPx * 1.05, cy - orbitPx * 0.85, cx + orbitPx * 1.75, cy - orbitPx * 1.25);
       ctx.stroke();
       ctx.setLineDash([]);
       const u = (st.simTime * 0.25) % 1;
-      const hx = cx + orbitPx * (1 + u * 0.75);
-      const hy = cy - orbitPx * (u * 1.25);
+      const hx = cx + orbitPx * (1 + u * 0.72);
+      const hy = cy - orbitPx * (u * 1.18);
       ctx.fillStyle = "#fb7185";
       ctx.beginPath();
       ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Scaled gravitational field vectors reflecting reduced mass M_f / M_i
-    if (st.showVectors) {
-      const mRatio = Math.max(0.15, mFinal / mInit);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3;
-        const vLen = orbitPx * 0.20 * mRatio;
-        drawArrow(ctx, cx + Math.cos(a) * (orbitPx * 1.16), cy + Math.sin(a) * (orbitPx * 1.16), cx + Math.cos(a) * (orbitPx * 1.16 - vLen), cy + Math.sin(a) * (orbitPx * 1.16 - vLen), "rgba(251, 191, 36, 0.72)", 1.6);
-      }
-    }
-
-    // Central remnant indicator when Scenario A (NS); for BH, real WebGL showcase3d renders right underneath!
+    // Crisp 2D-clipped remnant right at (cx, cy) — zero bleed across splitX!
     if (st.scenario === "supernova_ns") {
-      const nsG = ctx.createRadialGradient(cx, cy, 0, cx, cy, 22);
+      const nsG = ctx.createRadialGradient(cx, cy, 0, cx, cy, 26);
       nsG.addColorStop(0, "#ffffff");
-      nsG.addColorStop(0.45, "#38bdf8");
+      nsG.addColorStop(0.42, "#38bdf8");
       nsG.addColorStop(1, "rgba(56, 189, 248, 0)");
       ctx.fillStyle = nsG;
       ctx.beginPath();
-      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
       ctx.fill();
-    } else if (st.quietBlackHole) {
-      // Subtle horizon locator ring in Quiet Black Hole mode (background lensing handled by WebGL showcase3d)
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-      ctx.setLineDash([3, 4]);
-      ctx.beginPath();
-      ctx.arc(cx, cy, scale * 0.22, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+    } else {
+      drawClippedBlackHole(ctx, cx, cy, scale * 0.21, st.simTime, st.quietBlackHole);
     }
 
-    // Right badge (always stays cleanly above BEFORE/AFTER slider & left of Inspector!)
-    const rightBadgeW = 236;
-    const inspectorReserve = (!st.inspectorCollapsed && w > 960) ? 386 : 24;
-    const rx = Math.max(splitX + 14, w - inspectorReserve - rightBadgeW);
-    ctx.fillStyle = "rgba(8, 12, 22, 0.80)";
-    ctx.fillRect(rx, h - 224, rightBadgeW, 42);
-    ctx.strokeStyle = st.quietBlackHole ? "rgba(255,255,255,0.34)" : "rgba(251, 191, 36, 0.50)";
-    ctx.strokeRect(rx, h - 224, rightBadgeW, 42);
-    ctx.fillStyle = st.quietBlackHole ? "#ffffff" : "#fbbf24";
-    ctx.font = '700 10.5px "SF Mono", ui-monospace, monospace';
-    ctx.textAlign = "left";
-    const afterTitle = st.scenario === "supernova_ns"
-      ? "AFTER · NEUTRON STAR"
-      : st.quietBlackHole
-        ? "AFTER · QUIET BLACK HOLE"
-        : `AFTER · ${st.aftermathPhase === "immediate" ? "IMMEDIATE" : "LATER EVOLUTION"}`;
-    ctx.fillText(afterTitle, rx + 10, h - 206);
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    ctx.font = '500 10px "SF Mono", ui-monospace, monospace';
-    const orbTag = orbRes.bound ? `e = ${orbRes.eccentricity.toFixed(2)} (Bound)` : `e = ${orbRes.eccentricity.toFixed(2)} (Unbound!)`;
-    ctx.fillText(`${st.aftermathFinalMassSolar.toFixed(1)} M☉ · ${orbTag}`, rx + 10, h - 191);
+    // Clean AFTER pill (bottom-right above slider/dock — always below inspector & zero overlap!)
+    const rightBadgeW = 216;
+    const rx = Math.max(splitX + 14, w - 24 - rightBadgeW);
+    const badgeY2 = h - 208;
+    if (rx + 60 < w) {
+      ctx.fillStyle = "rgba(8, 12, 22, 0.84)";
+      ctx.fillRect(rx, badgeY2, rightBadgeW, 42);
+      ctx.strokeStyle = st.quietBlackHole ? "rgba(255,255,255,0.38)" : "rgba(251, 191, 36, 0.54)";
+      ctx.strokeRect(rx, badgeY2, rightBadgeW, 42);
+      ctx.fillStyle = st.quietBlackHole ? "#ffffff" : "#fbbf24";
+      ctx.font = '700 10.5px "SF Mono", ui-monospace, monospace';
+      ctx.textAlign = "left";
+      const afterTitle = st.scenario === "supernova_ns"
+        ? "AFTER · NEUTRON STAR"
+        : st.quietBlackHole
+          ? "AFTER · QUIET BLACK HOLE"
+          : "AFTER · BLACK HOLE";
+      ctx.fillText(afterTitle, rx + 10, badgeY2 + 17);
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.font = '500 10px "SF Mono", ui-monospace, monospace';
+      const orbTag = orbRes.bound ? `e = ${orbRes.eccentricity.toFixed(2)} (Bound)` : "Unbound Escape!";
+      ctx.fillText(`${st.aftermathFinalMassSolar.toFixed(1)} M☉ · ${orbTag}`, rx + 10, badgeY2 + 32);
+    }
     ctx.restore();
 
-    // Vertical Split Handle Line
+    // Vertical Draggable Split Handle Line
     ctx.save();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(splitX, 68);
-    ctx.lineTo(splitX, h - 110);
+    ctx.moveTo(splitX, 152);
+    ctx.lineTo(splitX, h - 154);
     ctx.stroke();
 
-    ctx.fillStyle = "#08090d";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#0b0d14";
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(splitX, cy, 14, 0, Math.PI * 2);
+    ctx.arc(splitX, cy, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "#ffffff";
-    ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+    ctx.font = '700 12px "SF Mono", ui-monospace, monospace';
     ctx.textAlign = "center";
     ctx.fillText("↔", splitX, cy + 4);
     ctx.restore();
@@ -1149,11 +1261,10 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Center slightly left when the right scientific inspector is expanded on wide screens
-    const inspectorOpen = !st.inspectorCollapsed && w > 960;
-    const cx = inspectorOpen ? w * 0.43 : w * 0.50;
+    // Full-bleed centered canvas (no right-side inspector box)
+    const cx = w * 0.50;
     const cy = h * 0.50;
-    const scale = Math.min(w * (inspectorOpen ? 0.27 : 0.34), h * 0.31, 235) * st.camZoom;
+    const scale = Math.min(w * 0.34, h * 0.31, 235) * st.camZoom;
     const geo = { w, h, cx, cy, scale };
 
     const idx = st.stageIndex;
@@ -1173,10 +1284,9 @@
    * AND hands off smoothly to the real ray-marched Schwarzschild Black Hole in Stages 07 & 08!
    */
   function computeWebGLTargets(st, width, height, time) {
-    const inspectorOpen = !st.inspectorCollapsed && width > 960;
-    const cx = inspectorOpen ? width * 0.43 : width * 0.50;
+    const cx = width * 0.50;
     const cy = height * 0.50;
-    const scale = Math.min(width * (inspectorOpen ? 0.27 : 0.34), height * 0.31, 235) * st.camZoom;
+    const scale = Math.min(width * 0.34, height * 0.31, 235) * st.camZoom;
 
     // Stage 07: Gradually reveal the real Ch. 06 ray-marched Schwarzschild black hole as core crosses R_s!
     if (st.stageIndex === 6) {
@@ -1201,29 +1311,8 @@
       };
     }
 
-    // Stage 08: Real WebGL Schwarzschild BH (active on right half; Quiet BH disables disk/jets while keeping background lensing!)
-    if (st.stageIndex === 7 && st.scenario !== "supernova_ns" && st.splitPos < 0.72) {
-      return {
-        earth: null,
-        bh: {
-          cx,
-          cy,
-          shadowPx: scale * 0.22,
-          alpha: 1.0,
-          pitch: 0.18 + st.camPitch * 0.45,
-          yaw: st.camYaw + time * 0.05,
-          tiltZ: -0.16,
-          showDisk: st.aftermathDisk && !st.quietBlackHole,
-          showJets: st.aftermathJets && !st.quietBlackHole,
-          flares: st.aftermathDisk && !st.quietBlackHole ? 0.45 : 0.0,
-          ehtMode: false,
-          centaurus: st.aftermathJets && !st.quietBlackHole,
-        },
-        bh2: null,
-      };
-    }
-
-    // Stages 01–06: Pure deep-space Milky Way WebGL sky backdrop (BH hidden)
+    // Stage 08: Keep WebGL BH hidden so the 2D Before/After split clips BOTH halves cleanly with zero bleed-through!
+    // Stages 01–06 & 08: Pure deep-space Milky Way WebGL sky backdrop (BH hidden)
     return {
       earth: null,
       bh: {

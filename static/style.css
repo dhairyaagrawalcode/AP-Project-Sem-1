@@ -3235,129 +3235,6 @@ html:active-view-transition-type(backward)::view-transition-new(control-strip) {
 .lab-depth-body p { margin: 5px 0; }
 .lab-depth-body code { color: #7dd3fc; font-size: 11px; }
 
-/* Chapter 07: Beyond Newton — Clean Editorial Comparison Stage */
-.ch7-stage {
-  position: fixed;
-  top: calc(var(--plaque-bottom, 182px) + 12px);
-  left: 28px;
-  right: 28px;
-  bottom: calc(var(--dock-h, 72px) + 22px);
-  z-index: 12;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  overflow-y: auto;
-  pointer-events: auto;
-  max-width: 1360px;
-  margin: 0 auto;
-  transition: right 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ch7-stage[hidden] { display: none; }
-body.lab-drawer-open .ch7-stage { right: min(496px, 46vw); margin: 0; }
-
-.ch7-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.ch7-stat-card {
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: rgba(8, 10, 16, 0.90);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px);
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.ch7-stat-card.gr-card { border-top: 2px solid #fbbf24; }
-.ch7-stat-card.nw-card { border-top: 2px solid #38bdf8; }
-
-.ch7-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.ch7-card-title {
-  font-family: var(--font-serif);
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #ffffff;
-}
-.ch7-card-sub {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.50);
-  margin-left: 6px;
-}
-.ch7-badge {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 9.8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.ch7-badge.stable { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.38); }
-.ch7-badge.marginal { background: rgba(251, 191, 36, 0.16); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.42); }
-.ch7-badge.unstable { background: rgba(251, 113, 133, 0.18); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
-
-.ch7-kv-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding-top: 2px;
-}
-.ch7-kv-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-left: 10px;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-}
-.ch7-kv-item span {
-  font-size: 10.2px;
-  color: rgba(255, 255, 255, 0.54);
-}
-.ch7-kv-item strong {
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #ffffff;
-}
-.ch7-card-foot {
-  font-size: 10.6px;
-  color: rgba(255, 255, 255, 0.56);
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.ch7-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1.18fr 1fr;
-  gap: 14px;
-  min-height: 290px;
-}
-.ch7-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
-}
-.ch7-canvas {
-  width: 100%;
-  flex: 1;
-  min-height: 176px;
-  border-radius: 12px;
-  display: block;
-}
-
 /* Linear Professor Presentation Mode Ribbon + Expandable Notes/Code/Q&A */
 .guided-bar {
   position: fixed;
@@ -3515,8 +3392,6 @@ body.lab-drawer-open .guided-bar {
 }
 
 @media (max-width: 860px) {
-  .ch7-grid,
-  .ch7-metrics { grid-template-columns: 1fr; }
   .control-strip {
     max-width: calc(100vw - 16px);
     overflow-x: auto;
@@ -3541,7 +3416,6 @@ body.lab-drawer-open .guided-bar {
     transform: translate3d(0, 26px, 0) scale(0.985);
   }
   .lab-drawer.open { transform: translate3d(0, 0, 0) scale(1); }
-  body.lab-drawer-open .ch7-stage { right: 16px; }
   .guided-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .guided-actions { justify-content: flex-end; }
 }
@@ -3557,7 +3431,6 @@ body.lab-drawer-open .guided-bar {
   .story-plaque { top: 54px; padding: 0 12px; }
   .story-plaque h2 { font-size: 18px; }
   .story-plaque p { font-size: 11px; }
-  .ch7-stage { left: 10px; right: 10px; }
   .control-strip { padding: 5px 8px; }
   .strip-stage { flex-wrap: nowrap; white-space: nowrap; }
   .strip-group { flex-wrap: nowrap; }

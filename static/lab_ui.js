@@ -1,6 +1,6 @@
 /**
- * EVENT HORIZON — Physics Lab Drawer, Chapter 07 (Beyond Newton),
- * All 11 Experiments & 7-Stage Guided Exhibition Tour.
+ * EVENT HORIZON — Physics Lab Drawer, All Chapter Experiments
+ * & 7-Stage Guided Exhibition Tour.
  *
  * Strictly zero external dependencies. Uses `window.HorizonPhysics` and
  * `window.HorizonCharts`, and connects to `static/app.js` via `window.HorizonApp`.
@@ -43,13 +43,13 @@
     lastFocusedBeforeOpen: null,
     activeChapter: 1,
     activeTab: {
-      1: "exp01",
-      2: "exp02",
-      3: "exp03",
-      4: "exp05",
-      5: "exp07",
-      6: "exp06_3d",
-      7: "exp09",
+      1: "gn_cloud",
+      2: "exp01",
+      3: "exp02",
+      4: "exp03",
+      5: "exp05",
+      6: "exp07",
+      7: "exp06_3d",
     },
 
     // Exp 01 & 01B: Compress Earth
@@ -121,18 +121,7 @@
       ringBeta: 0.0,
     },
 
-    // Ch. 07 & Exp 09: Beyond Newton
-    ch7: {
-      q0: 4.0,
-      deltaQ: -0.01,
-      ds: 0.025,
-      running: false,
-      simGR: null,
-      simNewton: null,
-      showOverlay: true,
-    },
-
-    // Linear 8-Stage Professor Presentation Mode
+    // Linear 7-Stage Guided Exhibition Tour
     guided: {
       active: false,
       paused: false,
@@ -190,40 +179,40 @@
     if (!body || !titleEl || !tabsEl) return;
 
     const chapterTitles = {
-      1: "Ch. 01 · Scale & Gravitational Collapse",
-      2: "Ch. 02 · Escape & Orbital Mechanics",
-      3: "Ch. 03 · Tidal Gravity & Mass Scaling",
-      4: "Ch. 04 · Clocks & Gravitational Redshift",
-      5: "Ch. 05 · Single Photon & Lensing Lab",
-      6: "Ch. 06 · 3D Horizon Telemetry & Audit",
-      7: "Ch. 07 · Beyond Newton Perturbation Lab",
+      1: "Ch. 01 · GENESIS Stellar Collapse & Fate Lab",
+      2: "Ch. 02 · Scale & Gravitational Collapse",
+      3: "Ch. 03 · Escape & Orbital Mechanics",
+      4: "Ch. 04 · Tidal Gravity & Mass Scaling",
+      5: "Ch. 05 · Clocks & Gravitational Redshift",
+      6: "Ch. 06 · Single Photon & Lensing Lab",
+      7: "Ch. 07 · 3D Horizon Telemetry & Audit",
     };
     titleEl.textContent = chapterTitles[chNum] || "Physics Lab";
 
     const tabDefs = {
-      1: [
+      1: window.GenesisExperiments ? window.GenesisExperiments.TAB_DEFS : [["gn_cloud", "Genesis Lab"]],
+      2: [
         ["exp01", "Exp 01 · Collapse"],
         ["exp01b", "Exp 01B · Detector"],
       ],
-      2: [
+      3: [
         ["exp02", "Exp 02 · Verlet Orbit"],
         ["exp02b", "Exp 02B · Accuracy"],
       ],
-      3: [
+      4: [
         ["exp03", "Exp 03 · Halve r"],
         ["exp04", "Exp 04 · BH Mass"],
       ],
-      4: [
+      5: [
         ["exp05", "Exp 05 · Fixed r / q"],
         ["exp06", "Exp 06 · Redshift"],
       ],
-      5: [
+      6: [
         ["exp07", "Exp 07 · Photon"],
         ["exp08", "Exp 08 · Capture"],
         ["einstein", "Einstein Ring"],
       ],
-      6: [["exp06_3d", "3D Audit & Presets"]],
-      7: [["exp09", "Exp 09 · Stability"]],
+      7: [["exp06_3d", "3D Audit & Presets"]],
     };
 
     const defs = tabDefs[chNum] || [];
@@ -245,13 +234,13 @@
       });
     });
 
-    if (chNum === 1) renderCh1Lab(body, curTab);
-    else if (chNum === 2) renderCh2Lab(body, curTab);
-    else if (chNum === 3) renderCh3Lab(body, curTab);
-    else if (chNum === 4) renderCh4Lab(body, curTab);
-    else if (chNum === 5) renderCh5Lab(body, curTab);
-    else if (chNum === 6) renderCh6Lab(body);
-    else if (chNum === 7) renderCh7Lab(body);
+    if (chNum === 1 && window.GenesisExperiments) window.GenesisExperiments.renderGenesisLabTab(body, curTab);
+    else if (chNum === 2) renderCh1Lab(body, curTab);
+    else if (chNum === 3) renderCh2Lab(body, curTab);
+    else if (chNum === 4) renderCh3Lab(body, curTab);
+    else if (chNum === 5) renderCh4Lab(body, curTab);
+    else if (chNum === 6) renderCh5Lab(body, curTab);
+    else if (chNum === 7) renderCh6Lab(body);
   }
 
   // ---- CHAPTER 01: Exp 01 & Exp 01B ----
@@ -900,16 +889,10 @@
 
   function renderCh3Exp04(container) {
     const MASS_CATALOG = [
-      { label: "Gaia BH1 (9.62 M☉)", m: 9.62 },
-      { label: "10 M☉ Baseline", m: 10 },
-      { label: "Cygnus X-1 (21.2 M☉)", m: 21.2 },
-      { label: "Gaia BH3 (32.7 M☉)", m: 32.7 },
-      { label: "50 M☉", m: 50 },
-      { label: "100 M☉", m: 100 },
-      { label: "1,000 M☉ IMBH", m: 1000 },
-      { label: "Sagittarius A* (4.297e6 M☉)", m: 4.297e6 },
-      { label: "Centaurus A (5.5e7 M☉)", m: 5.5e7 },
-      { label: "M87* (6.5e9 M☉)", m: 6.5e9 },
+      { label: "10 M☉ Stellar BH", m: 10 },
+      { label: "50 M☉ Heavy Stellar BH", m: 50 },
+      { label: "1,000 M☉ Intermediate BH", m: 1000 },
+      { label: "Sagittarius A* (4.3M M☉)", m: 4.297e6 },
     ];
     const optsHtml = (sel) =>
       MASS_CATALOG.map((o) => `<option value="${o.m}"${Math.abs(o.m - sel) / sel < 1e-4 ? " selected" : ""}>${o.label}</option>`).join("");
@@ -1588,218 +1571,26 @@
 
     container.innerHTML = `
       <div class="lab-card">
-        <div class="lab-q mono">CH. 06 · 3D HORIZON ACTIVE MODEL &amp; PROVENANCE</div>
-        <p class="lab-prompt">Camera geometry renders in dimensionless <strong>Rₛ</strong> units while all physical telemetry (km, AU, g, tides, clock) derives from the active astrophysical mass.</p>
-
-        <div class="lab-preset-row">
-          <button type="button" class="lab-btn" data-c6-preset="schwarzschild">Custom Stellar (${getActiveStellarMassSolar()} M☉)</button>
-          <button type="button" class="lab-btn" data-c6-preset="jwst">Sgr A* (4.297e6 M☉)</button>
-          <button type="button" class="lab-btn" data-c6-preset="centaurus">Centaurus A (5.5e7 M☉)</button>
-          <button type="button" class="lab-btn" data-c6-preset="m87">M87* (6.5e9 M☉)</button>
-        </div>
+        <div class="lab-q mono">CH. 07 · 3D HORIZON TELEMETRY</div>
+        <p class="lab-prompt">Real-time Schwarzschild gravitational lensing rendered in <strong>Rₛ</strong> units with live SI distance, escape speed, and clock dilation.</p>
 
         <div class="lab-metrics-grid mono">
-          <div><span>Active Preset</span><strong>${esc(model.name)}</strong></div>
-          <div><span>Adopted Mass</span><strong>${fmtSci(model.massSolar, 3)} M☉</strong></div>
+          <div><span>Black Hole Mass</span><strong>${fmtSci(model.massSolar, 3)} M☉</strong></div>
           <div><span>Horizon Rₛ</span><strong>${rKm >= 1e6 ? fmtSci(rsKm, 3) + " km" : rsKm.toFixed(2) + " km"}</strong></div>
-          <div><span>Camera Dist (q = ${distRs.toFixed(2)} Rₛ)</span><strong>${rKm >= 1e9 ? (rKm / 1e9).toFixed(2) + "B km" : rKm >= 1e6 ? (rKm / 1e6).toFixed(2) + "M km" : Math.round(rKm).toLocaleString() + " km"} (${rAu >= 0.01 ? rAu.toFixed(3) + " AU" : (rAu * 1e6).toFixed(1) + " μAU"})</strong></div>
-          <div><span>2 m Tidal Shear @ r</span><strong>${fmtSci(prof.tidal_g, 2)} g</strong></div>
-          <div><span>Hypothetical Stationary 60s Clock</span><strong>${clk.available ? (60 * clk.factor).toFixed(2) + " s" : "N/A"}</strong></div>
+          <div><span>Camera Dist (q = ${distRs.toFixed(2)} Rₛ)</span><strong>${rKm >= 1e9 ? (rKm / 1e9).toFixed(2) + "B km" : rKm >= 1e6 ? (rKm / 1e6).toFixed(2) + "M km" : Math.round(rKm).toLocaleString() + " km"}</strong></div>
+          <div><span>Stationary 60s Clock</span><strong>${clk.available ? (60 * clk.factor).toFixed(2) + " s" : "N/A"}</strong></div>
         </div>
 
         ${depthLevelsHtml({
           visitor:
-            "<p><strong>Honest Provenance:</strong> The 3D WebGL viewport renders a non-rotating <strong>Schwarzschild</strong> gravitational lensing shader (128-step approximate geodesic ray-march in Rₛ units) with procedural accretion disk turbulence, relativistic Doppler beaming, and procedural polar jets — not a full Kerr spinning GRMHD solver or live JWST/EHT image feed.</p>",
+            "<p><strong>How it works:</strong> The 3D viewport ray-marches light paths around a non-rotating <strong>Schwarzschild</strong> black hole, bending light from the far side of the accretion disk up and over the dark shadow.</p>",
           physics:
-            "<p><strong>Accretion &amp; Lensing:</strong> Gravitational lensing bends light from the far side of the disk over and under the shadow (Luminet 1979). Approaching plasma appears brighter and bluer via Doppler beaming. Real Sgr A*, Centaurus A, and M87* may carry spin (Kerr metric); here we model them in Schwarzschild geometry with verified peer-reviewed masses.</p>",
+            "<p><strong>Lensing &amp; Beaming:</strong> Strong spacetime curvature lifts the back of the accretion disk into view above and below the shadow (Luminet 1979), while Doppler beaming brightens the approaching side.</p>",
           computation:
-            "<p><strong>Files:</strong> <code>static/schwarzschild3d.js</code> (GLSL fragment shader ray-marcher) + <code>static/physics_lab.js</code> (SI telemetry). Switching to Sgr A* / Centaurus A / M87* preserves your custom stellar slider mass for switchback.</p>",
+            "<p><strong>Files:</strong> <code>static/schwarzschild3d.js</code> (WebGL GLSL ray-marcher) + <code>static/physics_lab.js</code> (SI calculations).</p>",
         })}
       </div>
     `;
-
-    container.querySelectorAll("[data-c6-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (window.HorizonApp && window.HorizonApp.selectStage6Preset) {
-          window.HorizonApp.selectStage6Preset(btn.dataset.c6Preset);
-          setTimeout(() => renderCh6Lab(container), 80);
-        }
-      });
-    });
-  }
-
-  // ---- CHAPTER 07: Beyond Newton (Full Stage + Drawer Summary) ----
-  function initCh7Sims() {
-    const { q0, deltaQ, ds } = labState.ch7;
-    labState.ch7.simGR = HP.createPerturbationSim(q0, "gr", deltaQ, ds);
-    labState.ch7.simNewton = HP.createPerturbationSim(q0, "newton", deltaQ, ds);
-    labState.ch7.running = false;
-  }
-
-  function renderCh7Stage() {
-    const root = document.getElementById("ch7-stage");
-    if (!root || root.hidden) return;
-    if (!labState.ch7.simGR || !labState.ch7.simNewton) initCh7Sims();
-
-    const { q0, deltaQ, simGR, simNewton } = labState.ch7;
-    const grCfg = HP.evaluateEffectivePotentialConfig(q0, "gr");
-    const nwCfg = HP.evaluateEffectivePotentialConfig(q0, "newton");
-
-    const infoEl = document.getElementById("ch7-metrics");
-    if (infoEl) {
-      const grBadgeCls = !grCfg.valid ? "unstable" : grCfg.stability;
-      const grBadgeTxt = !grCfg.valid ? "NO CIRCULAR ORBIT" : grCfg.stability.toUpperCase();
-      const driftGR = simGR.valid ? simGR.maxEnergyAbsDrift.toExponential(1) : "—";
-      const driftNW = simNewton.valid ? simNewton.maxEnergyAbsDrift.toExponential(1) : "—";
-
-      infoEl.innerHTML = `
-        <div class="ch7-stat-card gr-card">
-          <div class="ch7-card-head">
-            <div>
-              <span class="ch7-card-title">Schwarzschild GR</span>
-              <span class="ch7-card-sub mono">k = 1 &middot; s = c&tau;/R&#x209B;</span>
-            </div>
-            <span class="ch7-badge ${grBadgeCls}">${grBadgeTxt}</span>
-          </div>
-          ${
-            grCfg.valid
-              ? `<div class="ch7-kv-row">
-                  <div class="ch7-kv-item"><span>Current Radius q</span><strong>${simGR.valid ? simGR.q.toFixed(3) : q0.toFixed(2)} R&#x209B;</strong></div>
-                  <div class="ch7-kv-item"><span>Curvature V&Prime;(q&#x2080;)</span><strong>${grCfg.d2Analytic.toExponential(2)}</strong></div>
-                  <div class="ch7-kv-item"><span>Fixed Angular Mom. j&sup2;</span><strong>${grCfg.j2.toFixed(4)}</strong></div>
-                </div>
-                <div class="ch7-card-foot mono">
-                  <span>Proper time s = ${simGR.valid ? simGR.s.toFixed(1) : "0.0"}${simGR.stopped ? " &middot; " + esc(simGR.stopReason) : ""}</span>
-                  <span>|&Delta;E| = ${driftGR} &middot; FD &Delta; = ${grCfg.d2AbsDiff.toExponential(1)}</span>
-                </div>`
-              : `<div class="lab-banner warn">${esc(grCfg.reason)}</div>`
-          }
-        </div>
-        <div class="ch7-stat-card nw-card">
-          <div class="ch7-card-head">
-            <div>
-              <span class="ch7-card-title">Newtonian Mechanics</span>
-              <span class="ch7-card-sub mono">k = 0 &middot; s = ct/R&#x209B;</span>
-            </div>
-            <span class="ch7-badge stable">ALWAYS STABLE</span>
-          </div>
-          <div class="ch7-kv-row">
-            <div class="ch7-kv-item"><span>Current Radius q</span><strong>${simNewton.q.toFixed(3)} R&#x209B;</strong></div>
-            <div class="ch7-kv-item"><span>Curvature V&Prime;(q&#x2080;)</span><strong>${nwCfg.d2Analytic.toExponential(2)}</strong></div>
-            <div class="ch7-kv-item"><span>Fixed Angular Mom. j&sup2;</span><strong>${nwCfg.j2.toFixed(4)}</strong></div>
-          </div>
-          <div class="ch7-card-foot mono">
-            <span>Coord. time s = ${simNewton.s.toFixed(1)} &middot; Formal weak-field comparison</span>
-            <span>|&Delta;E| = ${driftNW} &middot; FD &Delta; = ${nwCfg.d2AbsDiff.toExponential(1)}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    // Graph 18: Synchronized Newtonian vs Schwarzschild Effective Potential V(q)
-    const potCv = document.getElementById("ch7-potential-canvas");
-    if (potCv) {
-      const qMinPlot = Math.max(1.08, q0 * 0.42);
-      const qMaxPlot = Math.max(q0 * 2.1, 8.5);
-      const ptsNW = [];
-      const ptsGR = [];
-      for (let i = 0; i <= 160; i++) {
-        const q = qMinPlot + (i / 160) * (qMaxPlot - qMinPlot);
-        const vn = nwCfg.V(q);
-        if (Math.abs(vn) < 1.5) ptsNW.push([q, vn]);
-        if (grCfg.valid) {
-          const vg = grCfg.V(q);
-          if (Math.abs(vg) < 1.5) ptsGR.push([q, vg]);
-        }
-      }
-      const markers = [{ x: simNewton.q, y: nwCfg.V(simNewton.q), label: "Newton", color: "#38bdf8", shape: "diamond" }];
-      if (grCfg.valid && simGR.valid) {
-        markers.push({ x: simGR.q, y: grCfg.V(simGR.q), label: `GR (${grCfg.stability})`, color: "#fbbf24", shape: "circle" });
-      }
-      HC.drawLinePlot(potCv, {
-        title: `GRAPH 18 · DIMENSIONLESS EFFECTIVE POTENTIAL V(q) AT FIXED j² (q₀ = ${q0} Rₛ)`,
-        xLabel: "Dimensionless Radius q = r / Rₛ",
-        yLabel: "V(q) = V_eff / c²",
-        series: [
-          ...(grCfg.valid ? [{ label: "Schwarzschild GR (k=1)", points: ptsGR, color: "#fbbf24" }] : []),
-          { label: "Newtonian (k=0, formal)", points: ptsNW, color: "#38bdf8", dash: [5, 4] },
-        ],
-        vLines: [
-          { x: 1.5, label: "1.5 Rₛ", color: "rgba(56,189,248,0.45)" },
-          { x: 3.0, label: "3 Rₛ ISCO", color: "#fb7185" },
-          { x: q0, label: `q₀=${q0}`, color: "rgba(255,255,255,0.5)" },
-        ],
-        markers,
-      });
-    }
-
-    // Graph 19: Radial Displacement Δq vs dimensionless time s
-    const dispCv = document.getElementById("ch7-disp-canvas");
-    if (dispCv) {
-      HC.drawLinePlot(dispCv, {
-        title: `GRAPH 19 · RADIAL DISPLACEMENT Δq = q − q₀ vs DIMENSIONLESS TIME s (Δq₀ = ${deltaQ >= 0 ? "+" : ""}${deltaQ})`,
-        xLabel: "Dimensionless Time s (GR: cτ/Rₛ · Newton: ct/Rₛ)",
-        yLabel: "Δq = q − q₀ [Rₛ]",
-        series: [
-          ...(simGR.valid ? [{ label: "GR (cτ/Rₛ)", points: simGR.history.map((p) => [p.s, p.dq]), color: "#fbbf24" }] : []),
-          { label: "Newton (ct/Rₛ)", points: simNewton.history.map((p) => [p.s, p.dq]), color: "#38bdf8", dash: [4, 4] },
-        ],
-        hLines: [{ y: 0, label: "q = q₀", color: "rgba(255,255,255,0.28)" }],
-      });
-    }
-
-    // Side-by-side / overlaid orbital trajectory
-    const orbCv = document.getElementById("ch7-orbit-canvas");
-    if (orbCv) {
-      HC.drawPerturbationOrbitCanvas(orbCv, simGR, simNewton);
-    }
-  }
-
-  function renderCh7Lab(container) {
-    const grCfg = HP.evaluateEffectivePotentialConfig(labState.ch7.q0, "gr");
-    container.innerHTML = `
-      <div class="lab-card">
-        <div class="lab-q mono">EXP 09 · BEYOND NEWTON — WHY ISCO EXISTS AT 3 Rₛ</div>
-        <p class="lab-prompt">Use the main stage controls below to perturb a circular orbit at q₀ = 10, 5, 4, 3, 2.5, or 2 Rₛ inward (−Δq) or outward (+Δq) and watch Newtonian vs. Schwarzschild stability diverge.</p>
-        <div class="lab-form-grid">
-          <label>Perturbation |Δq| (Rₛ)<input type="number" id="lab-c7-dq" min="0.002" max="0.2" step="0.005" value="${Math.abs(labState.ch7.deltaQ)}"></label>
-          <label>RK4 Step ds<input type="number" id="lab-c7-ds" min="0.005" max="0.1" step="0.005" value="${labState.ch7.ds}"></label>
-        </div>
-        <div class="lab-action-row">
-          <button type="button" id="lab-c7-in" class="lab-btn primary">Perturb Inward (−Δq)</button>
-          <button type="button" id="lab-c7-out" class="lab-btn primary">Perturb Outward (+Δq)</button>
-        </div>
-        <div class="lab-banner ${grCfg.valid ? (grCfg.stability === "stable" ? "ok" : "warn") : "warn"}">
-          ${grCfg.valid ? `q₀ = ${labState.ch7.q0} Rₛ → GR: ${grCfg.stabilityLabel}` : esc(grCfg.reason)}
-        </div>
-        ${depthLevelsHtml({
-          visitor:
-            "<p><strong>Central Exhibition Answer:</strong> Newton's effective potential always has a valley (minimum) for any radius, so circular orbits stay stable arbitrarily close. In Schwarzschild General Relativity, an extra −j²/(2q³) term pulls the inner barrier down: the valley and hill merge at <strong>q₀ = 3 Rₛ (ISCO)</strong>, and inside 3 Rₛ every circular orbit sits on a hilltop (unstable)!</p>",
-          physics:
-            "<p><strong>Dimensionless Potential:</strong> V(q) = −1/(2q) + j²/(2q²) − k j²/(2q³) with k = 0 (Newton) or k = 1 (Schwarzschild). Circular equilibrium V'(q₀) = 0 sets j² = q₀²/(2q₀ − 3k) held FIXED during differentiation and perturbation. Curvature V''(q₀) = (q₀ − 3k)/[q₀³(2q₀ − 3k)] vanishes at q₀ = 3 in GR, giving r<sub>ISCO</sub> = 3Rₛ = 6GM/c².</p>" +
-            "<p><strong>Note:</strong> An outward perturbation of an unstable GR orbit does <em>not</em> always plunge — it can move outward to a larger turning radius, while an inward perturbation plunges toward 1 Rₛ.</p>",
-          computation:
-            "<p><strong>Functions:</strong> <code>evaluateEffectivePotentialConfig</code>, <code>createPerturbationSim</code>, <code>stepPerturbationSim</code> (4th-order RK4) in <code>static/physics_lab.js</code>. Time parameter s = ct/Rₛ (Newton) vs s = cτ/Rₛ (Schwarzschild proper time). Tracks Hamiltonian drift |½v² + V(q) − E₀|.</p>",
-        })}
-      </div>
-    `;
-
-    const applyPert = (sign) => {
-      const mag = Math.max(0.001, Number(container.querySelector("#lab-c7-dq").value) || 0.01);
-      labState.ch7.ds = Math.max(0.005, Number(container.querySelector("#lab-c7-ds").value) || 0.025);
-      labState.ch7.deltaQ = sign * mag;
-      initCh7Sims();
-      labState.ch7.running = true;
-      updateCh7PlayButton();
-      renderCh7Stage();
-    };
-    container.querySelector("#lab-c7-in").addEventListener("click", () => applyPert(-1));
-    container.querySelector("#lab-c7-out").addEventListener("click", () => applyPert(1));
-  }
-
-  function updateCh7PlayButton() {
-    const btn = document.getElementById("s7-playpause");
-    if (btn) btn.textContent = labState.ch7.running ? "Pause" : "Run Perturbation";
   }
 
   // Helper: Stacked Textbook Math Markup (reuses .math-expr / .math-frac / .math-sqrt)
@@ -1818,8 +1609,31 @@
   // =========================================================================
   const GUIDED_STEPS = [
     {
-      short: "01 Scale",
-      title: "Stage 01 · Spatial Scale & Shell Theorem (Chapter 01)",
+      short: "01 Genesis",
+      title: "Stage 01 · GENESIS: From Stardust to a Black Hole (Chapter 01)",
+      text: "Follow a massive star across 8 stages from molecular cloud to core collapse, supernova outcomes, horizon formation, and Quiet Black Hole aftermath.",
+      demoLabel: "▶ Demo: Open Stellar Fate & Nuclear Lab",
+      bullets: [
+        "<strong>Complete physical chain:</strong> Gravitational contraction (t_ff), hydrostatic equilibrium (dP/dr = −GMρ/r²), AME2020 nuclear binding energy peak (⁶²Ni > ⁵⁶Fe), and Chandrasekhar instability (M_Ch ≈ 5.83 Yₑ² M☉).",
+        "<strong>Honest outcomes:</strong> Explore Successful Supernova → NS, Failed Explosion → Direct BH, and Fallback SN → BH, plus Painlevé–Gullstrand light cones and Before/After Quiet Black Hole lensing.",
+      ],
+      eqHtml:
+        mEq(`<span class="math-sym"><var>t</var><sub>ff</sub></span><span class="math-op">=</span>${mSqrt(mFrac(`3&pi;`, `32<var>G</var><var>&rho;</var>`))}`) +
+        mEq(`<span class="math-sym"><var>M</var><sub>Ch</sub></span><span class="math-op">&approx;</span>5.83&thinsp;<var>Y</var><sub>e</sub><sup>2</sup><var>M</var><sub>&#9737;</sub>`),
+      eqKey: "t_ff = pressureless free-fall time · ρ = density · Yₑ = electron fraction · M_Ch triggers collapse (not a direct BH threshold).",
+      how: "Modular <code>static/genesis/</code> suite: pure SI calculations in <code>genesis_physics.js</code>, AME2020 &amp; Woosley (2002) data in <code>genesis_research.js</code>, interactive 3D/2D canvas + Ch. 07 WebGL continuity in <code>genesis_renderer.js</code>.",
+      qaQ: "If a massive star collapses into a black hole, does it automatically suck in orbiting planets?",
+      qaA: "No! By Newton's Shell Theorem and Blaauw's (1961) mass-loss orbit law e = (M_i − M_f)/M_f, losing mass actually weakens distant gravity and makes orbits elliptical—or unbinds them if >50% mass is lost.",
+      enter: () => { closeLabDrawer(); window.HorizonApp?.goStage(1); window.GenesisController?.goToStage(0, true); },
+      runDemo: () => {
+        window.HorizonApp?.goStage(1);
+        labState.activeTab[1] = "gn_nuclear";
+        openLabDrawer(1);
+      },
+    },
+    {
+      short: "02 Scale",
+      title: "Stage 02 · Spatial Scale & Shell Theorem (Chapter 02)",
       text: "Compare Earth's 8.87 mm horizon with a 10 M☉ black hole (29.53 km) and test Newton's Shell Theorem.",
       demoLabel: "▶ Demo: Compress Earth → Rₛ",
       bullets: [
@@ -1833,11 +1647,11 @@
       how: "Exact SI constants (CODATA 2022) in <code>static/physics_lab.js</code> (<code>compressRadiusFromLogT</code>, <code>evaluateCompressEarth</code>) paired with 3D WebGL globes in <code>static/schwarzschild3d.js</code>. A logarithmic slider maps 6,371 km down to exact Rₛ.",
       qaQ: "If the Sun became a 1 M☉ black hole, would Earth get sucked in?",
       qaA: "No. Outside a spherical mass, gravity GM/r² depends only on total mass M and distance r. Earth's orbit at 1 AU would stay unchanged, though sunlight would vanish.",
-      enter: () => { window.HorizonApp?.goStage(1); window.HorizonApp?.setStellarMass(10); closeLabDrawer(); },
+      enter: () => { window.HorizonApp?.goStage(2); window.HorizonApp?.setStellarMass(10); closeLabDrawer(); },
       runDemo: () => {
-        window.HorizonApp?.goStage(1);
-        labState.activeTab[1] = "exp01";
-        openLabDrawer(1);
+        window.HorizonApp?.goStage(2);
+        labState.activeTab[2] = "exp01";
+        openLabDrawer(2);
         labState.exp01.logT = 0.0;
         labState.exp01.animating = true;
         const cb = document.getElementById("lab-e1-compress");
@@ -1846,8 +1660,8 @@
       },
     },
     {
-      short: "02 Orbits",
-      title: "Stage 02 · Escape Barrier & Velocity Verlet Orbits (Chapter 02)",
+      short: "03 Escape",
+      title: "Stage 03 · Escape Barrier & Velocity Verlet Orbits (Chapter 03)",
       text: "Compare rockets (v < c) vs. light, see why 1 Rₛ blocks all launches, and test orbital accuracy.",
       demoLabel: "▶ Demo: Verlet Orbit + Convergence",
       bullets: [
@@ -1861,18 +1675,18 @@
       how: "<code>evaluateRadialEscape</code> rejects r ≤ Rₛ cleanly in both JS and Python. <code>stepVerletOrbit</code> &amp; <code>runVerletConvergenceTest</code> in <code>static/physics_lab.js</code> use symplectic Velocity Verlet with interpolated period measurement.",
       qaQ: "Why use Velocity Verlet instead of simple Euler stepping for orbits?",
       qaA: "Euler adds artificial energy every step so circular orbits spiral outward. Velocity Verlet is symplectic and time-reversible, keeping energy bounded with 2nd-order O(Δt²) accuracy.",
-      enter: () => { window.HorizonApp?.goStage(2); closeLabDrawer(); },
+      enter: () => { window.HorizonApp?.goStage(3); closeLabDrawer(); },
       runDemo: () => {
-        window.HorizonApp?.goStage(2);
-        labState.activeTab[2] = "exp02b";
+        window.HorizonApp?.goStage(3);
+        labState.activeTab[3] = "exp02b";
         labState.exp02.convergenceRows = HP.runVerletConvergenceTest(getActiveStellarMassSolar(), 100);
         labState.exp02.activePlot = "conv";
-        openLabDrawer(2);
+        openLabDrawer(3);
       },
     },
     {
-      short: "03 Tides",
-      title: "Stage 03 · Gravity Field vs. Tidal Stretching (Chapter 03)",
+      short: "04 Gravity",
+      title: "Stage 04 · Gravity Field vs. Tidal Stretching (Chapter 04)",
       text: "See why 1/r³ tidal stretching (not 1/r² gravity) rips objects apart — and why bigger black holes are gentler.",
       demoLabel: "▶ Demo: Halve 4 Rₛ → 2 Rₛ (4× vs 8×)",
       bullets: [
@@ -1886,11 +1700,11 @@
       how: "<code>evaluateTidalProfile</code>, <code>fitLogLogTidalSlopes</code> (real least-squares slope fitting), and <code>compareMassTideScaling</code> in <code>static/physics_lab.js</code>.",
       qaQ: "Does crossing the ISCO (3 Rₛ) automatically tear an object apart?",
       qaA: "No. ISCO is purely an orbital stability limit (V″ = 0). Actual tearing depends on the object's size, density, and strength — stars can pass 3 Rₛ of supermassive black holes intact.",
-      enter: () => { window.HorizonApp?.goStage(3); window.HorizonApp?.setStellarMass(50); closeLabDrawer(); },
+      enter: () => { window.HorizonApp?.goStage(4); window.HorizonApp?.setStellarMass(50); closeLabDrawer(); },
       runDemo: () => {
-        window.HorizonApp?.goStage(3);
+        window.HorizonApp?.goStage(4);
         window.HorizonApp?.setStellarMass(50);
-        labState.activeTab[3] = "exp03";
+        labState.activeTab[4] = "exp03";
         const p4 = HP.evaluateTidalProfile(50, 4.0, 2.0);
         const p2 = HP.evaluateTidalProfile(50, 2.0, 2.0);
         labState.exp03.compareBefore = p4;
@@ -1898,12 +1712,12 @@
         labState.exp03.recordedPoints = [p4, p2];
         labState.exp03.plotMode = "loglog";
         window.HorizonApp?.setStage3Q(2.0);
-        openLabDrawer(3);
+        openLabDrawer(4);
       },
     },
     {
-      short: "04 Clocks",
-      title: "Stage 04 · Slowing Clocks & Redshifted Light (Chapter 04)",
+      short: "05 Time",
+      title: "Stage 05 · Slowing Clocks & Redshifted Light (Chapter 05)",
       text: "Watch 60 Earth seconds equal 42.43 s at 2 Rₛ and see green 550 nm light stretch into invisible Infrared.",
       demoLabel: "▶ Demo: Run 60 s + 550 nm Redshift",
       bullets: [
@@ -1917,19 +1731,19 @@
       how: "<code>stationaryClockFactor</code> and <code>evaluateGravitationalRedshift</code> in <code>static/physics_lab.js</code>, verified against Python <code>evaluate_clock_mode</code> in <code>physics_engine.py</code>.",
       qaQ: "Does light slow down when gravity stretches its wavelength?",
       qaA: "No. Light always travels locally at exact speed c. Climbing out of the gravitational well lowers its frequency ν and energy hν as seen far away.",
-      enter: () => { window.HorizonApp?.goStage(4); closeLabDrawer(); },
+      enter: () => { window.HorizonApp?.goStage(5); closeLabDrawer(); },
       runDemo: () => {
-        window.HorizonApp?.goStage(4);
+        window.HorizonApp?.goStage(5);
         window.HorizonApp?.setStage4Q(2.0);
         document.getElementById("s4-run60")?.click();
-        labState.activeTab[4] = "exp06";
+        labState.activeTab[5] = "exp06";
         labState.exp06.emittedNm = 550;
-        openLabDrawer(4);
+        openLabDrawer(5);
       },
     },
     {
-      short: "05 Photons",
-      title: "Stage 05 · Bending Light & The Dark Shadow (Chapter 05)",
+      short: "06 Anatomy",
+      title: "Stage 06 · Bending Light & The Dark Shadow (Chapter 06)",
       text: "Trace real RK4 light paths around a black hole and pinpoint the 2.598 Rₛ capture edge.",
       demoLabel: "▶ Demo: Fire B = 10 Photon (RK4)",
       bullets: [
@@ -1943,64 +1757,37 @@
       how: "<code>tracePhotonFromInfinity</code> in <code>static/physics_lab.js</code> integrates with 4th-order Runge-Kutta and checks the conserved invariant (w′)² + w² − w³ = 1/B² at every step.",
       qaQ: "Why is the black hole shadow 2.598 Rₛ wide if the horizon is only 1.0 Rₛ?",
       qaA: "Curved spacetime pulls passing light inward, magnifying the apparent capture silhouette from 1.5 Rₛ (photon sphere) to (3√3/2)Rₛ ≈ 2.598 Rₛ.",
-      enter: () => { window.HorizonApp?.goStage(5); closeLabDrawer(); },
+      enter: () => { window.HorizonApp?.goStage(6); closeLabDrawer(); },
       runDemo: () => {
-        window.HorizonApp?.goStage(5);
-        labState.activeTab[5] = "exp07";
+        window.HorizonApp?.goStage(6);
+        labState.activeTab[6] = "exp07";
         labState.exp07.B = 10;
         labState.exp07.result = HP.tracePhotonFromInfinity(10, { baseDPhi: 0.002 });
         labState.exp07.animFrac = 0.05;
         labState.exp07.animating = true;
-        openLabDrawer(5);
+        openLabDrawer(6);
       },
     },
     {
-      short: "06 3D View",
-      title: "Stage 06 · Real-Time 3D Horizon & Real Black Holes (Chapter 06)",
-      text: "Explore live 3D gravitational lensing across Sgr A*, Centaurus A, M87*, and custom stellar masses.",
-      demoLabel: "▶ Demo: Load JWST Sgr A* (180M km)",
+      short: "07 3D Horizon",
+      title: "Stage 07 · Interactive 3D Schwarzschild Horizon (Chapter 07)",
+      text: "Explore real-time 3D gravitational lensing around a Schwarzschild black hole.",
+      demoLabel: "▶ Demo: Dive Closer to Horizon",
       bullets: [
         "<strong>Why the disk wraps around:</strong> Gravity bends light from the back of the disk up and over the black hole shadow (Luminet lensing).",
-        "<strong>Real masses:</strong> Switching to Sgr A* (4.3 million M☉) shows ~180 million km at 14.2 Rₛ; switching back restores your 10 M☉ model.",
+        "<strong>Interactive orbit:</strong> Drag to rotate, scroll to zoom, or switch between Side, Dive, and Top views while watching distance, escape speed, and clock rate update live.",
       ],
       eqHtml:
         mEq(`<span class="math-sym"><var>r</var></span><span class="math-op">=</span><span class="math-sym"><var>q</var>&thinsp;<var>R</var><sub>s</sub></span><span class="math-op">=</span>${mFrac(`2<var>q</var><var>G</var><var>M</var>`, `<var>c</var><sup>2</sup>`)}`),
-      eqKey: "GPU renders in dimensionless q (Rₛ units) for full precision; SI telemetry derives km, AU, tides, and clocks from exact mass M.",
-      how: "128-step approximate Schwarzschild GLSL ray-marcher + procedural accretion disk and Doppler beaming in <code>static/schwarzschild3d.js</code>, synced with <code>getActiveModel()</code> in <code>static/app.js</code>.",
-      qaQ: "Is this 3D view a spinning Kerr plasma simulation or live telescope imagery?",
-      qaA: "No — it is transparently modeled as an approximate non-rotating Schwarzschild GLSL lensing shader with procedural turbulence and jets, parameterized by verified published masses.",
-      enter: () => { window.HorizonApp?.goStage(6); closeLabDrawer(); },
+      eqKey: "GPU renders in dimensionless q (Rₛ units) while telemetry calculates physical distance, escape velocity, and clock rate.",
+      how: "Real-time Schwarzschild GLSL ray-marcher in <code>static/schwarzschild3d.js</code>, synced with <code>getActiveModel()</code> in <code>static/app.js</code>.",
+      qaQ: "Why can you see the back of the accretion disk above and below the black hole?",
+      qaA: "Extreme spacetime curvature bends light rays traveling from behind the black hole over the top and underneath the shadow toward the observer.",
+      enter: () => { window.HorizonApp?.goStage(7); closeLabDrawer(); },
       runDemo: () => {
-        window.HorizonApp?.goStage(6);
-        closeLabDrawer();
-        window.HorizonApp?.selectStage6Preset("jwst");
-      },
-    },
-    {
-      short: "07 Beyond",
-      title: "Stage 07 · Beyond Newton: Why Orbits Fail Inside 3 Rₛ (Chapter 07)",
-      text: "Compare Newton vs. Einstein side-by-side at q₀ = 2.5 Rₛ and nudge an orbit live.",
-      demoLabel: "▶ Demo: Perturb q₀ = 2.5 Rₛ (−0.01)",
-      bullets: [
-        "<strong>Newton's prediction:</strong> The potential curve always has a valley, so circular orbits stay stable at any distance.",
-        "<strong>Einstein's prediction:</strong> An extra −j²/(2q³) term removes the valley below 3 Rₛ (ISCO) — nudging 2.5 Rₛ inward makes the orbit plunge!",
-      ],
-      eqHtml:
-        mEq(`<span class="math-sym"><var>V</var>(<var>q</var>)</span><span class="math-op">=</span><span class="math-op">&minus;</span>${mFrac(`1`, `2<var>q</var>`)}<span class="math-op">+</span>${mFrac(`<var>j</var><sup>2</sup>`, `2<var>q</var><sup>2</sup>`)}<span class="math-op">&minus;</span>${mFrac(`<var>k</var><var>j</var><sup>2</sup>`, `2<var>q</var><sup>3</sup>`)}`),
-      eqKey: "k = 0 (Newton) vs. k = 1 (Schwarzschild GR) · j = fixed angular momentum · V″(3) = 0 defines ISCO.",
-      how: "<code>evaluateEffectivePotentialConfig</code> verifies analytic curvature V″ against finite differences (< 10⁻⁷), and <code>stepPerturbationSim</code> integrates (q, v, φ) via RK4 with energy drift < 10⁻⁹.",
-      qaQ: "Why must angular momentum j² stay fixed when perturbing the orbit?",
-      qaA: "A radial push applies zero torque, so the orbiting particle's angular momentum j is strictly conserved. Changing j would compare different orbits instead of testing stability.",
-      enter: () => { closeLabDrawer(); window.HorizonApp?.goStage(7); setCh7Q0(2.5); },
-      runDemo: () => {
-        closeLabDrawer();
         window.HorizonApp?.goStage(7);
-        setCh7Q0(2.5);
-        labState.ch7.deltaQ = -0.01;
-        initCh7Sims();
-        labState.ch7.running = true;
-        updateCh7PlayButton();
-        renderCh7Stage();
+        closeLabDrawer();
+        window.HorizonApp?.selectStage6Preset("dive");
       },
     },
   ];
@@ -2186,23 +1973,10 @@
     labState.lastFocusedBeforeOpen = null;
   }
 
-  function setCh7Q0(q0Val) {
-    labState.ch7.q0 = Number(q0Val);
-    document.querySelectorAll("[data-s7-q0]").forEach((b) => {
-      b.classList.toggle("active", Math.abs(Number(b.dataset.s7Q0) - labState.ch7.q0) < 0.01);
-    });
-    const out = document.getElementById("val-s7-q0");
-    if (out) out.textContent = `${labState.ch7.q0.toFixed(1)} Rₛ`;
-    initCh7Sims();
-    updateCh7PlayButton();
-    renderCh7Stage();
-    if (labState.open && labState.activeChapter === 7) renderDrawerForChapter(7);
-  }
-
   // Called once per animation frame from app.js (zero duplicate rAF loops!)
   function tickLab(dt) {
-    // Exp 01 logarithmic collapse animation
-    if (labState.open && labState.activeChapter === 1 && labState.exp01.animating) {
+    // Exp 01 logarithmic collapse animation (Chapter 02: Scale)
+    if (labState.open && labState.activeChapter === 2 && labState.exp01.animating) {
       labState.exp01.logT = Math.min(1.0, labState.exp01.logT + dt * 0.18);
       const sl = document.getElementById("lab-e1-slider");
       if (sl) sl.value = String(labState.exp01.logT);
@@ -2214,8 +1988,8 @@
       updateCh1UI();
     }
 
-    // Exp 02 fixed-step Velocity Verlet decoupled from FPS
-    if (labState.open && labState.activeChapter === 2 && labState.exp02.running && labState.exp02.sim && !labState.exp02.sim.stopped) {
+    // Exp 02 fixed-step Velocity Verlet decoupled from FPS (Chapter 03: Escape)
+    if (labState.open && labState.activeChapter === 3 && labState.exp02.running && labState.exp02.sim && !labState.exp02.sim.stopped) {
       const sim = labState.exp02.sim;
       // Target ~1 orbit per 5 real seconds (capped substeps to avoid spiral of death)
       const simDtPerRealSec = (sim.T0 / 5.0) * labState.exp02.timeScale;
@@ -2235,25 +2009,11 @@
       updateCh2UI();
     }
 
-    // Exp 07 photon trail reveal
-    if (labState.open && labState.activeChapter === 5 && labState.exp07.animating) {
+    // Exp 07 photon trail reveal (Chapter 06: Anatomy)
+    if (labState.open && labState.activeChapter === 6 && labState.exp07.animating) {
       labState.exp07.animFrac = Math.min(1.0, labState.exp07.animFrac + dt * 0.65);
       if (labState.exp07.animFrac >= 1.0) labState.exp07.animating = false;
       updateCh5UI();
-    }
-
-    // Chapter 07 Beyond Newton live RK4 perturbation
-    if (window.HorizonApp && window.HorizonApp.getStage() === 7 && labState.ch7.running) {
-      const substeps = 12;
-      for (let i = 0; i < substeps; i++) {
-        if (labState.ch7.simGR?.valid && !labState.ch7.simGR.stopped) HP.stepPerturbationSim(labState.ch7.simGR, 3);
-        if (labState.ch7.simNewton?.valid && !labState.ch7.simNewton.stopped) HP.stepPerturbationSim(labState.ch7.simNewton, 3);
-      }
-      if ((!labState.ch7.simGR?.valid || labState.ch7.simGR.stopped) && labState.ch7.simNewton?.stopped) {
-        labState.ch7.running = false;
-        updateCh7PlayButton();
-      }
-      renderCh7Stage();
     }
   }
 
@@ -2341,43 +2101,6 @@
       syncToolsMenuStatus();
     });
 
-    // Chapter 07 dock controls
-    document.querySelectorAll("[data-s7-q0]").forEach((btn) => {
-      btn.addEventListener("click", () => setCh7Q0(Number(btn.dataset.s7Q0)));
-    });
-    document.getElementById("s7-perturb-in")?.addEventListener("click", () => {
-      labState.ch7.deltaQ = -Math.abs(labState.ch7.deltaQ || 0.01);
-      initCh7Sims();
-      labState.ch7.running = true;
-      updateCh7PlayButton();
-      renderCh7Stage();
-    });
-    document.getElementById("s7-perturb-out")?.addEventListener("click", () => {
-      labState.ch7.deltaQ = Math.abs(labState.ch7.deltaQ || 0.01);
-      initCh7Sims();
-      labState.ch7.running = true;
-      updateCh7PlayButton();
-      renderCh7Stage();
-    });
-    document.getElementById("s7-playpause")?.addEventListener("click", () => {
-      if (!labState.ch7.simGR) initCh7Sims();
-      labState.ch7.running = !labState.ch7.running;
-      updateCh7PlayButton();
-    });
-    document.getElementById("s7-step")?.addEventListener("click", () => {
-      if (!labState.ch7.simGR) initCh7Sims();
-      labState.ch7.running = false;
-      updateCh7PlayButton();
-      if (labState.ch7.simGR.valid) HP.stepPerturbationSim(labState.ch7.simGR, 1);
-      if (labState.ch7.simNewton.valid) HP.stepPerturbationSim(labState.ch7.simNewton, 1);
-      renderCh7Stage();
-    });
-    document.getElementById("s7-reset")?.addEventListener("click", () => {
-      initCh7Sims();
-      updateCh7PlayButton();
-      renderCh7Stage();
-    });
-
     // Topmost-layer Escape handling
     window.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -2408,24 +2131,14 @@
       labState.exp01.animating = false;
       labState.exp02.running = false;
       labState.exp07.animating = false;
-      labState.ch7.running = false;
-      updateCh7PlayButton();
-      const ch7El = document.getElementById("ch7-stage");
-      if (ch7El) {
-        ch7El.hidden = chNum !== 7;
-        if (chNum === 7) {
-          requestAnimationFrame(() => renderCh7Stage());
-        }
-      }
       if (labState.open) renderDrawerForChapter(chNum);
     },
     onModelChange() {
       if (!labState.open) return;
-      if (labState.activeChapter === 3) updateCh3Exp03UI();
-      else if (labState.activeChapter === 6) renderDrawerForChapter(6);
-      else if (labState.activeChapter === 5) updateCh5UI();
+      if (labState.activeChapter === 4) updateCh3Exp03UI();
+      else if (labState.activeChapter === 7) renderDrawerForChapter(7);
+      else if (labState.activeChapter === 6) updateCh5UI();
     },
-    renderCh7Stage,
     openLabDrawer,
     closeLabDrawer,
     startPresentation: () => startGuidedDemo(true),

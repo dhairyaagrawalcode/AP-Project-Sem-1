@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/genesis/genesis.css">
 </head>
 <body class="page-entering welcome-active">
   <!-- Full-Bleed Dual-Layer Visual Canvases (Unified WebGL 3D + Transparent 2D Physics HUD) -->
@@ -36,8 +37,7 @@
       <h1 id="welcome-title" class="welcome-title">EVENT HORIZON</h1>
       <p class="welcome-subtitle">Earth vs. a Schwarzschild Black Hole</p>
       <p class="welcome-deck">
-        Where does Newtonian mechanics explain what we see, and where do Schwarzschild predictions differ?
-        Compare Earth against Black Holes across scale, orbits, tidal shear, time dilation, photon bending, 3D lensing, and orbital stability.
+        Follow stellar genesis from a molecular cloud into a black hole, then compare Earth against Black Holes across scale, escape &amp; orbits, tidal gravity, time dilation, photon bending, and real-time 3D lensing.
       </p>
       <div class="welcome-actions">
         <button type="button" id="btn-welcome-enter" class="welcome-cta-primary">
@@ -77,13 +77,13 @@
       </div>
 
       <nav class="welcome-chapters" aria-label="Jump directly to a chapter">
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="1"><span class="mono">01</span> Scale</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="2"><span class="mono">02</span> Escape</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="3"><span class="mono">03</span> Gravity</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="4"><span class="mono">04</span> Time</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="5"><span class="mono">05</span> Anatomy</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="6"><span class="mono">06</span> 3D Horizon</button>
-        <button type="button" class="welcome-ch-btn" data-welcome-stage="7"><span class="mono">07</span> Beyond Newton</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="1"><span class="mono">01</span> Genesis</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="2"><span class="mono">02</span> Scale</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="3"><span class="mono">03</span> Escape</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="4"><span class="mono">04</span> Gravity</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="5"><span class="mono">05</span> Time</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="6"><span class="mono">06</span> Anatomy</button>
+        <button type="button" class="welcome-ch-btn" data-welcome-stage="7"><span class="mono">07</span> 3D Horizon</button>
       </nav>
     </div>
   </section>
@@ -100,25 +100,25 @@
 
     <nav class="chapter-nav" aria-label="Exhibition chapters">
       <button type="button" class="chapter-tab active" data-stage="1" aria-current="step">
-        <span class="ch-idx">01</span> Scale
+        <span class="ch-idx">01</span> Genesis
       </button>
       <button type="button" class="chapter-tab" data-stage="2">
-        <span class="ch-idx">02</span> Escape
+        <span class="ch-idx">02</span> Scale
       </button>
       <button type="button" class="chapter-tab" data-stage="3">
-        <span class="ch-idx">03</span> Gravity
+        <span class="ch-idx">03</span> Escape
       </button>
       <button type="button" class="chapter-tab" data-stage="4">
-        <span class="ch-idx">04</span> Time
+        <span class="ch-idx">04</span> Gravity
       </button>
       <button type="button" class="chapter-tab" data-stage="5">
-        <span class="ch-idx">05</span> Anatomy
+        <span class="ch-idx">05</span> Time
       </button>
       <button type="button" class="chapter-tab" data-stage="6">
-        <span class="ch-idx">06</span> 3D Horizon
+        <span class="ch-idx">06</span> Anatomy
       </button>
       <button type="button" class="chapter-tab" data-stage="7">
-        <span class="ch-idx">07</span> Beyond
+        <span class="ch-idx">07</span> 3D Horizon
       </button>
     </nav>
 
@@ -178,22 +178,53 @@
 
   <!-- Centered Editorial Chapter Header (Consistent Position Across ALL 7 Chapters) -->
   <section id="story-plaque" class="story-plaque" aria-live="polite" tabindex="-1">
-    <p id="story-eyebrow" class="eyebrow mono">CHAPTER 01 / 07 &middot; SPATIAL SCALE</p>
-    <h2 id="story-title">Marble vs. Horizon</h2>
-    <p id="story-subtitle">A 10 M&#9737; Black Hole packs 3,330,000 Earths into a 29.5 km horizon — Earth's own Schwarzschild radius is just 8.87 mm.</p>
+    <p id="story-eyebrow" class="eyebrow mono">CHAPTER 01 / 07 &middot; GENESIS</p>
+    <h2 id="story-title">GENESIS &mdash; From Stardust to a Black Hole</h2>
+    <p id="story-subtitle">Trace a massive star from a molecular cloud through fusion, core collapse, supernova outcomes, event-horizon formation, and regional aftermath.</p>
   </section>
 
-  <!-- Chapter 07: Beyond Newton — Synchronized Effective Potential & Perturbation Stage -->
-  <section id="ch7-stage" class="ch7-stage" aria-label="Beyond Newton Orbital Stability Comparison" hidden>
-    <div id="ch7-metrics" class="ch7-metrics"></div>
-    <div class="ch7-grid">
-      <div class="ch7-panel">
-        <canvas id="ch7-potential-canvas" class="ch7-canvas" height="260"></canvas>
+  <!-- Chapter 01: GENESIS — From Stardust to a Black Hole (Scoped Modular Stage) -->
+  <section id="genesis-stage" aria-label="Genesis — From Stardust to a Black Hole" hidden>
+    <canvas id="genesis-canvas" aria-label="Interactive 3D stellar evolution and black hole formation visualization"></canvas>
+
+    <div id="gn-question-banner" class="gn-question-banner">
+      &ldquo;How can a star that shines for millions of years collapse in seconds and create a region from which even light cannot escape?&rdquo;
+    </div>
+
+    <div class="gn-timescale-pill" aria-label="Astrophysical timescale vs educational playback">
+      <div class="gn-ts-row mono">
+        <span>ASTROPHYSICAL TIMESCALE</span>
+        <span id="gn-anim-dur">ANIM 0s / 18s (1&times;)</span>
       </div>
-      <div class="ch7-panel ch7-panel-split">
-        <canvas id="ch7-disp-canvas" class="ch7-canvas" height="200"></canvas>
-        <canvas id="ch7-orbit-canvas" class="ch7-canvas" height="200"></canvas>
+      <div id="gn-timescale-val" class="gn-ts-val">~10&#8309; &ndash; 10&#8310; years</div>
+      <div id="gn-timescale-scale" class="gn-ts-scale mono">Scale: ~10&#185;&#8310; m cloud core</div>
+    </div>
+
+    <aside id="gn-inspector" class="gn-inspector" aria-label="Genesis scientific information panel">
+      <div class="gn-insp-head">
+        <div>
+          <div id="gn-insp-stage-tag" class="gn-insp-stage-tag mono">STAGE 01 / 08 &middot; GUIDED JOURNEY</div>
+          <h3 id="gn-insp-title" class="gn-insp-title">Molecular Cloud and Protostar</h3>
+        </div>
+        <button type="button" id="gn-insp-toggle" class="gn-insp-toggle mono">Hide</button>
       </div>
+      <div id="gn-inspector-body"></div>
+    </aside>
+
+    <!-- Stage 07 Optional Painlevé–Gullstrand Light-Cone Spacetime Card -->
+    <div id="gn-lightcone-card" class="gn-lightcone-card" hidden>
+      <canvas id="gn-lightcone-canvas" width="350" height="196" style="width:100%;height:196px;display:block;border-radius:8px;"></canvas>
+      <div class="gn-slider-row" style="margin-top:6px;">
+        <label><span class="mono">Probe Radius r / R<sub>s</sub></span><strong id="gn-lc-probe-val" class="mono">1.00 R<sub>s</sub></strong></label>
+        <input type="range" id="gn-lc-probe" min="0.30" max="3.00" step="0.05" value="1.00">
+      </div>
+    </div>
+
+    <!-- Stage 08 Synchronized Before/After Comparison Slider -->
+    <div id="gn-split-hud" class="gn-split-hud mono" hidden>
+      <span style="font-size:10px;color:#7dd3fc;">BEFORE</span>
+      <input type="range" id="gn-split-slider" min="8" max="92" step="1" value="50" aria-label="Before and after split comparison slider">
+      <span style="font-size:10px;color:#fbbf24;">AFTER</span>
     </div>
   </section>
 
@@ -210,28 +241,53 @@
     <div id="inspect-metrics" class="doc-kv-table inspect-kv"></div>
   </aside>
 
-  <!-- Centered Uniform Bottom Control Dock (Consistent Across ALL 6 Chapters) -->
+  <!-- Centered Uniform Bottom Control Dock (Consistent Across ALL 7 Chapters) -->
   <main class="dock-shell">
-    <!-- Centered Live Camera Telemetry Pill (Stage 6 Only, Sits Neatly Above Bottom Dock) -->
+    <!-- Centered Live Camera Telemetry Pill (Stage 7 Only, Sits Neatly Above Bottom Dock) -->
     <div id="s6-hud" class="s6-telemetry-bar mono" hidden>
       <span id="s6-hud-model">10 M&#9737;</span>
       <span class="s6-sep" aria-hidden="true"></span>
-      <span class="hud-term" data-term="schwarzschild" tabindex="0">CAM DIST <strong id="s6-hud-dist">22.5 R&#x209B; &middot; 665 km</strong></span>
-      <span class="s6-sep" aria-hidden="true"></span>
-      <span class="hud-term" data-term="gravity-g" tabindex="0">2m TIDE <strong id="s6-hud-tide">1.84k g</strong></span>
-      <span class="s6-sep" aria-hidden="true"></span>
-      <span class="hud-term" data-term="gravity-g" tabindex="0">FIELD <strong id="s6-hud-g">306M g</strong></span>
+      <span class="hud-term" data-term="schwarzschild" tabindex="0">DIST <strong id="s6-hud-dist">22.5 R&#x209B; &middot; 665 km</strong></span>
       <span class="s6-sep" aria-hidden="true"></span>
       <span class="hud-term" data-term="escape-velocity" tabindex="0">ESC <strong id="s6-hud-v">21.1% c</strong></span>
       <span class="s6-sep" aria-hidden="true"></span>
-      <span class="hud-term" data-term="time-dilation" tabindex="0">STAT. 60s <strong id="s6-hud-tau">58.65 s</strong></span>
-      <span class="s6-sep" aria-hidden="true"></span>
-      <span id="s6-hud-fps">60 FPS</span>
+      <span class="hud-term" data-term="time-dilation" tabindex="0">CLOCK 60s <strong id="s6-hud-tau">58.65 s</strong></span>
     </div>
 
     <section id="presenter-dock" class="control-strip" aria-label="Chapter controls">
-      <!-- STAGE 1 (Comparison View) -->
-      <div class="strip-stage" data-stage-panel="1" id="s1-bar-compare">
+      <!-- STAGE 1 — GENESIS Timeline, Modes & Exploration Controls -->
+      <div class="strip-stage" data-stage-panel="1" id="s8-dock">
+        <div class="gn-dock-wrap">
+          <div class="gn-stage-strip" aria-label="Genesis 8 simulation stages">
+            <button type="button" class="gn-stage-pill active" data-gn-stage="0">01 Cloud</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="1">02 Main Seq</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="2">03 Shells</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="3">04 Fe Core</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="4">05 Collapse</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="5">06 Outcomes</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="6">07 Horizon</button>
+            <button type="button" class="gn-stage-pill" data-gn-stage="7">08 Aftermath</button>
+          </div>
+          <div class="gn-transport-row">
+            <button type="button" id="gn-play" class="ctrl-btn primary">Pause</button>
+            <button type="button" id="gn-prev" class="ctrl-btn" title="Previous Genesis stage">&larr;</button>
+            <button type="button" id="gn-next" class="ctrl-btn" title="Next Genesis stage">&rarr;</button>
+            <button type="button" id="gn-restart-all" class="ctrl-btn" title="Restart complete journey">Restart</button>
+            <div class="gn-timeline-wrap">
+              <input type="range" id="gn-timeline" min="0" max="1000" step="1" value="0" aria-label="Genesis journey timeline scrubber">
+            </div>
+            <button type="button" id="gn-speed-btn" class="ctrl-btn mono" title="Cycle playback speed (0.25x–4x)">1&times;</button>
+            <span class="strip-sep" aria-hidden="true"></span>
+            <button type="button" id="gn-tog-vectors" class="ctrl-btn active" aria-pressed="true" title="Toggle gravity & pressure vectors">Vectors</button>
+            <button type="button" id="gn-tog-labels" class="ctrl-btn active" aria-pressed="true" title="Toggle scientific annotations">Labels</button>
+            <button type="button" id="gn-cam-reset" class="ctrl-btn" title="Reset 3D camera">Reset Cam</button>
+            <button type="button" id="gn-open-lab" class="ctrl-btn primary" title="Open Chapter 01 Physics Lab">Fate &amp; Lab</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 2 (Scale — Comparison View) -->
+      <div class="strip-stage" data-stage-panel="2" id="s1-bar-compare" hidden>
         <div class="strip-slider">
           <div class="strip-label">
             <label for="slider-mass" data-term="solar-mass">BLACK HOLE MASS</label>
@@ -243,7 +299,6 @@
         <div class="strip-group">
           <button type="button" class="ctrl-btn" data-mass="5" data-term="solar-mass">5 M&#9737;</button>
           <button type="button" class="ctrl-btn active" data-mass="10" data-term="solar-mass">10 M&#9737;</button>
-          <button type="button" class="ctrl-btn" data-mass="20" data-term="solar-mass">20 M&#9737;</button>
           <button type="button" class="ctrl-btn" data-mass="50" data-term="solar-mass">50 M&#9737;</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
@@ -260,7 +315,7 @@
         <button type="button" id="s1-earth-to-bh" class="ctrl-btn">Inspect Black Hole &rarr;</button>
       </div>
 
-      <!-- STAGE 1 — BLACK HOLE CLOSE-UP CONTROLS -->
+      <!-- STAGE 2 — BLACK HOLE CLOSE-UP CONTROLS -->
       <div class="strip-stage" id="s1-bar-bh" hidden>
         <button type="button" id="s1-bh-back" class="ctrl-btn">&larr; Back</button>
         <span class="strip-sep" aria-hidden="true"></span>
@@ -272,23 +327,11 @@
           <input type="range" id="slider-mass-bh" min="1" max="100" step="0.1" value="10" aria-valuetext="10 solar masses">
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
-        <div class="strip-group">
-          <button type="button" id="s1-bh-flares" class="ctrl-btn" data-term="jwst-flares">JWST Flares</button>
-          <button type="button" id="s1-bh-jets" class="ctrl-btn" data-term="polar-jets">Polar Jets</button>
-        </div>
-        <span class="strip-sep" aria-hidden="true"></span>
-        <div class="strip-group">
-          <button type="button" class="ctrl-btn" data-mass="9.62" data-term="gaia-bh1">Gaia BH1</button>
-          <button type="button" class="ctrl-btn" data-mass="21.2" data-term="cygnus-x1">Cygnus X-1</button>
-          <button type="button" class="ctrl-btn" data-mass="32.7" data-term="gaia-bh3">Gaia BH3</button>
-          <button type="button" class="ctrl-btn" data-mass="62" data-term="gw150914">GW150914</button>
-        </div>
-        <span class="strip-sep" aria-hidden="true"></span>
-        <button type="button" id="s1-bh-to-3d" class="ctrl-btn primary">Full 3D (06) &rarr;</button>
+        <button type="button" id="s1-bh-to-3d" class="ctrl-btn primary">Full 3D (07) &rarr;</button>
       </div>
 
-      <!-- STAGE 2 -->
-      <div class="strip-stage" data-stage-panel="2" hidden>
+      <!-- STAGE 3 (Escape) -->
+      <div class="strip-stage" data-stage-panel="3" hidden>
         <div class="mode-switch" role="group" aria-label="Launch projectile type">
           <button type="button" id="s2-mode-rocket" class="mode-btn active" aria-pressed="true">Rocket (v &lt; c)</button>
           <button type="button" id="s2-mode-photon" class="mode-btn" aria-pressed="false" data-term="light-speed">Photon (c)</button>
@@ -315,8 +358,8 @@
         </div>
       </div>
 
-      <!-- STAGE 3 -->
-      <div class="strip-stage" data-stage-panel="3" hidden>
+      <!-- STAGE 4 (Gravity) -->
+      <div class="strip-stage" data-stage-panel="4" hidden>
         <div class="strip-slider">
           <div class="strip-label">
             <label for="slider-s3-q" data-term="ratio-q">ORBITAL RADIUS</label>
@@ -339,8 +382,8 @@
         </div>
       </div>
 
-      <!-- STAGE 4 -->
-      <div class="strip-stage strip-stage-clocks" data-stage-panel="4" hidden>
+      <!-- STAGE 5 (Time) -->
+      <div class="strip-stage strip-stage-clocks" data-stage-panel="5" hidden>
         <div class="strip-row">
           <div class="mode-switch" role="group" aria-label="Clock positioning mode">
             <button type="button" id="s4-mode-q" class="mode-btn active" aria-pressed="true" data-term="ratio-q">Fixed q</button>
@@ -359,7 +402,6 @@
               <button type="button" class="ctrl-btn" data-s4-q="1.01" data-term="time-dilation">1.01</button>
               <button type="button" class="ctrl-btn active" data-s4-q="2.0" data-term="time-dilation">2.0</button>
               <button type="button" class="ctrl-btn" data-s4-q="3.0" data-term="isco">3.0</button>
-              <button type="button" class="ctrl-btn" data-s4-q="5.0">5.0</button>
               <button type="button" class="ctrl-btn" data-s4-q="10.0">10</button>
             </div>
           </div>
@@ -389,14 +431,11 @@
         <div id="s4-error-banner" class="error-banner" role="alert" hidden></div>
       </div>
 
-      <!-- STAGE 5 -->
-      <div class="strip-stage" data-stage-panel="5" hidden>
+      <!-- STAGE 6 (Anatomy) -->
+      <div class="strip-stage" data-stage-panel="6" hidden>
         <div class="strip-group">
-          <button type="button" id="s5-btn-disk" class="ctrl-btn active" aria-pressed="true" data-term="accretion-disk">Accretion Disk</button>
           <button type="button" id="s5-btn-rays" class="ctrl-btn active" aria-pressed="true" data-term="rk4">Light Rays</button>
-          <button type="button" id="s5-btn-jets" class="ctrl-btn" aria-pressed="false" data-term="polar-jets">Polar Jets</button>
           <button type="button" id="s5-btn-labels" class="ctrl-btn active" aria-pressed="true">Annotations</button>
-          <button type="button" id="s5-btn-eht" class="ctrl-btn" aria-pressed="false" data-term="eht">NASA EHT M87*</button>
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
@@ -405,13 +444,10 @@
         </div>
       </div>
 
-      <!-- STAGE 6 — Uniform Single-Row 3D Controls -->
-      <div class="strip-stage" data-stage-panel="6" hidden>
+      <!-- STAGE 7 — Clean 3D Horizon Controls -->
+      <div class="strip-stage" data-stage-panel="7" hidden>
         <div class="strip-group">
-          <button type="button" class="ctrl-btn active" data-cam="schwarzschild" data-term="schwarzschild-lensing">Schwarzschild</button>
-          <button type="button" class="ctrl-btn" data-cam="jwst" data-term="jwst-sgra">JWST Sgr A*</button>
-          <button type="button" class="ctrl-btn" data-cam="centaurus" data-term="centaurus">Centaurus A</button>
-          <button type="button" class="ctrl-btn" data-cam="m87" data-term="eht">M87*</button>
+          <button type="button" class="ctrl-btn active" data-cam="schwarzschild" data-term="schwarzschild-lensing">Side</button>
           <button type="button" class="ctrl-btn" data-cam="dive" data-term="dive">Dive</button>
           <button type="button" class="ctrl-btn" data-cam="top">Top</button>
         </div>
@@ -425,34 +461,7 @@
         </div>
         <span class="strip-sep" aria-hidden="true"></span>
         <div class="strip-group">
-          <button type="button" id="s6-disk" class="ctrl-btn active" aria-pressed="true" data-term="accretion-disk">Disk</button>
-          <button type="button" id="s6-flares" class="ctrl-btn" aria-pressed="false" data-term="jwst-flares">Flares</button>
-          <button type="button" id="s6-jets" class="ctrl-btn" aria-pressed="false" data-term="polar-jets">Jets</button>
-          <button type="button" id="s6-eht" class="ctrl-btn" aria-pressed="false" data-term="eht">EHT</button>
           <button type="button" id="s6-orbit" class="ctrl-btn active" aria-pressed="true" title="Toggle 3D camera orbit">Cam Orbit</button>
-          <button type="button" id="s6-mw" class="ctrl-btn active" aria-pressed="true">Galaxy</button>
-          <button type="button" id="s6-ultra" class="ctrl-btn" aria-pressed="false" data-term="ultra">Ultra</button>
-        </div>
-      </div>
-
-      <!-- STAGE 7 — Beyond Newton Controls -->
-      <div class="strip-stage" data-stage-panel="7" hidden>
-        <div class="strip-group">
-          <span class="mono" style="font-size:10px;opacity:.6;padding:0 4px">q<sub>0</sub>:</span>
-          <button type="button" class="ctrl-btn" data-s7-q0="10">10 R&#x209B;</button>
-          <button type="button" class="ctrl-btn" data-s7-q0="5">5 R&#x209B;</button>
-          <button type="button" class="ctrl-btn active" data-s7-q0="4">4 R&#x209B;</button>
-          <button type="button" class="ctrl-btn" data-s7-q0="3" data-term="isco">3 &middot; ISCO</button>
-          <button type="button" class="ctrl-btn" data-s7-q0="2.5">2.5 R&#x209B;</button>
-          <button type="button" class="ctrl-btn" data-s7-q0="2">2 R&#x209B;</button>
-        </div>
-        <span class="strip-sep" aria-hidden="true"></span>
-        <div class="strip-group">
-          <button type="button" id="s7-perturb-in" class="ctrl-btn primary">Perturb &minus;0.01</button>
-          <button type="button" id="s7-perturb-out" class="ctrl-btn primary">Perturb +0.01</button>
-          <button type="button" id="s7-playpause" class="ctrl-btn">Run Perturbation</button>
-          <button type="button" id="s7-step" class="ctrl-btn">Step</button>
-          <button type="button" id="s7-reset" class="ctrl-btn">Reset</button>
         </div>
       </div>
     </section>
@@ -727,7 +736,7 @@
             <section class="doc-section">
               <div class="doc-section-label mono">SECTION 05 &middot; RELATIVISTIC OPTICS &amp; BLACK HOLE SHADOW</div>
               <h2 class="doc-h2">Null Geodesics, Critical Shadow &amp; Luminet Accretion Lensing</h2>
-              <p class="doc-lead">Photons follow null geodesics governed by Binet's relativistic orbit equation (integrated via 4th-order Runge&ndash;Kutta in Chapter 05 and GPU ray-marching in Chapter 06). Light rays with impact parameter <em>b</em> &lt; <em>b</em><sub>crit</sub> = (3&radic;3 / 2)<em>R</em><sub>s</sub> &approx; 2.598 <em>R</em><sub>s</sub> plunge into the horizon, casting the dark shadow imaged by the Event Horizon Telescope in M87* (2019) and Sagittarius A* (2022), while curving far-side accretion emission over the shadow (Luminet 1979).</p>
+              <p class="doc-lead">Photons follow null geodesics governed by Binet's relativistic orbit equation (integrated via 4th-order Runge&ndash;Kutta in Chapter 06 and GPU ray-marching in Chapter 07). Light rays with impact parameter <em>b</em> &lt; <em>b</em><sub>crit</sub> = (3&radic;3 / 2)<em>R</em><sub>s</sub> &approx; 2.598 <em>R</em><sub>s</sub> plunge into the horizon, casting the dark shadow imaged by the Event Horizon Telescope in M87* (2019) and Sagittarius A* (2022), while curving far-side accretion emission over the shadow (Luminet 1979).</p>
 
               <div class="doc-eq-card">
                 <div class="doc-eq-head mono">
@@ -793,7 +802,7 @@
             <section class="doc-section doc-section-last">
               <div class="doc-section-label mono">SECTION 06 &middot; INVERSE-SQUARE MASS SCALING ACROSS REAL BLACK HOLES</div>
               <h2 class="doc-h2">Why Stellar Horizons Shred Stars While Supermassive Horizons Are Gentle</h2>
-              <p class="doc-lead">Substituting <em>r</em> = <em>qR</em><sub>s</sub> = 2<em>qGM</em> / <em>c</em><sup>2</sup> into the tidal gradient equation proves that horizon-scale tidal shear drops as 1 / <em>M</em><sup>2</sup>. Consequently, stellar-mass black holes (<strong>Gaia BH1</strong>, <strong>Cygnus X-1</strong>, <strong>Gaia BH3</strong>, <strong>GW150914</strong>) exert millions of <em>g</em> across 2 meters at 2 <em>R</em><sub>s</sub>, whereas supermassive black holes (<strong>M87*</strong>, <strong>Holm 15A*</strong>) have milder horizon tides than Earth's surface.</p>
+              <p class="doc-lead">Substituting <em>r</em> = <em>qR</em><sub>s</sub> = 2<em>qGM</em> / <em>c</em><sup>2</sup> into the tidal gradient equation proves that horizon-scale tidal shear drops as 1 / <em>M</em><sup>2</sup>. Consequently, stellar-mass black holes (~10 <em>M</em><sub>&#9737;</sub>) exert millions of <em>g</em> across 2 meters at 2 <em>R</em><sub>s</sub>, whereas supermassive black holes (such as <strong>Sagittarius A*</strong>) have far gentler horizon tides.</p>
 
               <div class="doc-eq-card">
                 <div class="doc-eq-head mono">
@@ -830,39 +839,6 @@
                 <div class="doc-kv-table" id="proof-real-bhs"></div>
               </div>
             </section>
-
-            <!-- SECTION 07 -->
-            <section class="doc-section doc-section-last">
-              <div class="doc-section-label mono">SECTION 07 &middot; BEYOND NEWTON &middot; EFFECTIVE POTENTIAL &amp; CODE PROVENANCE</div>
-              <h2 class="doc-h2">Orbital Stability, ISCO (3 R<sub>s</sub>) &amp; Computational Architecture</h2>
-              <p class="doc-lead">Newtonian gravity predicts stable circular orbits at all radii because <em>V</em><sub>N</sub>(<em>q</em>) = &minus;1/(2<em>q</em>) + <em>j</em>&sup2;/(2<em>q</em>&sup2;) always has a positive curvature minimum. General Relativity adds the cubic term &minus;<em>j</em>&sup2;/(2<em>q</em>&sup3;): the minimum and maximum merge at <em>q</em><sub>0</sub> = 3 (<em>r</em><sub>ISCO</sub> = 6<em>GM</em>/<em>c</em>&sup2;), making every circular matter orbit inside 3 <em>R</em><sub>s</sub> unstable.</p>
-              <div class="doc-eq-card">
-                <div class="doc-eq-head mono">
-                  <span>EQ. 07 &middot; DIMENSIONLESS EFFECTIVE POTENTIAL &amp; STABILITY CURVATURE</span>
-                  <span>k = 0 (Newton) vs. k = 1 (Schwarzschild GR)</span>
-                </div>
-                <div class="doc-equation-white" aria-label="V of q equals minus 1 over 2 q plus j squared over 2 q squared minus k j squared over 2 q cubed">
-                  <span class="math-expr">
-                    <span class="math-sym"><var>V</var>(<var>q</var>)</span>
-                    <span class="math-op">=</span>
-                    <span class="math-op">&minus;</span>
-                    <span class="math-frac"><span class="math-num">1</span><span class="math-den">2<var>q</var></span></span>
-                    <span class="math-op">+</span>
-                    <span class="math-frac"><span class="math-num"><var>j</var><sup>2</sup></span><span class="math-den">2<var>q</var><sup>2</sup></span></span>
-                    <span class="math-op">&minus;</span>
-                    <span class="math-frac"><span class="math-num"><var>k</var><var>j</var><sup>2</sup></span><span class="math-den">2<var>q</var><sup>3</sup></span></span>
-                    <span class="math-sep-bar" aria-hidden="true"></span>
-                    <span class="math-sym"><var>V</var>&Prime;(<var>q</var><sub>0</sub>)</span>
-                    <span class="math-op">=</span>
-                    <span class="math-frac"><span class="math-num"><var>q</var><sub>0</sub> &minus; 3<var>k</var></span><span class="math-den"><var>q</var><sub>0</sub><sup>3</sup>(2<var>q</var><sub>0</sub> &minus; 3<var>k</var>)</span></span>
-                  </span>
-                </div>
-                <dl class="doc-eq-where">
-                  <div><dt class="mono">Live JS Engine</dt><dd><code>static/physics_lab.js</code> computes SI scales, Velocity Verlet orbits, RK4 null geodesics, OLS fits, and RK4 radial perturbations live in the browser offline.</dd></div>
-                  <div><dt class="mono">WebGL &amp; Python</dt><dd><code>static/schwarzschild3d.js</code> runs 128-step approximate GPU geodesic lensing + procedural disk/jets in dimensionless <em>R</em><sub>s</sub> units; <code>physics_formulas.py</code> &amp; <code>physics_engine.py</code> provide independent Python SI verification and local API endpoints.</dd></div>
-                </dl>
-              </div>
-            </section>
           </div>
         </div>
       </article>
@@ -880,9 +856,9 @@
             <section id="research-spotlight" class="doc-feature doc-section" hidden></section>
 
             <section class="doc-section">
-              <div class="doc-section-label mono">OBSERVATIONAL CATALOG &middot; 10 VERIFIED OBJECTS &middot; LIVE SI ENGINE</div>
-              <h2 class="doc-h2">Real Observed Black Holes vs. Planet Earth</h2>
-              <p class="doc-lead">Every Event Horizon radius, 2 <em>R</em><sub>s</sub> gravitational field, and 2-meter radial tidal differential below is computed in strict SI units directly from peer-reviewed astronomical masses. Click any benchmark action to load it into the simulation.</p>
+              <div class="doc-section-label mono">KEY BENCHMARKS &middot; EARTH vs. BLACK HOLES</div>
+              <h2 class="doc-h2">Earth Compared to Real Black Holes</h2>
+              <p class="doc-lead">Essential Schwarzschild horizon radii, gravitational fields, and tidal differentials computed in SI units.</p>
               <div class="doc-table-wrap">
                 <table class="doc-table" aria-label="Real observed black holes compared to Earth">
                   <colgroup>
@@ -911,7 +887,7 @@
             </section>
 
             <section class="doc-section doc-section-last">
-              <div id="research-bib-count" class="doc-section-label mono">PRIMARY BIBLIOGRAPHY &middot; 19 VERIFIED SOURCES</div>
+              <div id="research-bib-count" class="doc-section-label mono">KEY REFERENCES &middot; 6 FOUNDATIONAL SOURCES</div>
               <h2 class="doc-h2">Research Papers &amp; Direct Links</h2>
               <ol id="research-papers" class="doc-bib-list"></ol>
             </section>
@@ -1000,6 +976,13 @@
 
   <script src="/physics_lab.js" defer></script>
   <script src="/lab_charts.js" defer></script>
+  <script src="/genesis/genesis_physics.js" defer></script>
+  <script src="/genesis/genesis_research.js" defer></script>
+  <script src="/genesis/genesis_stages.js" defer></script>
+  <script src="/genesis/genesis_charts.js" defer></script>
+  <script src="/genesis/genesis_renderer.js" defer></script>
+  <script src="/genesis/genesis_experiments.js" defer></script>
+  <script src="/genesis/genesis_controller.js" defer></script>
   <script src="/lab_ui.js" defer></script>
   <script src="/schwarzschild3d.js" defer></script>
   <script src="/app.js" defer></script>

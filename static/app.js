@@ -155,18 +155,11 @@
   // -------------------------------------------------------------------------
   // Application State
   // -------------------------------------------------------------------------
-  const S6_ASTRO_PRESETS = {
-    schwarzschild: { id: "schwarzschild", name: null, massSolar: null },
-    jwst: { id: "jwst", name: "Sagittarius A*", massSolar: 4.297e6 },
-    centaurus: { id: "centaurus", name: "Centaurus A", massSolar: 5.5e7 },
-    m87: { id: "m87", name: "M87*", massSolar: 6.5e9 },
-  };
-
   const state = {
     welcomeOpen: true,
     stage: 1,
-    massSolar: 10.0, // Custom stellar slider mass (1–100 M☉), preserved across S6 supermassive switches
-    s6Preset: "schwarzschild", // schwarzschild | jwst | centaurus | m87
+    massSolar: 10.0, // Active Schwarzschild black hole mass (1–100 M☉)
+    s6Preset: "schwarzschild",
 
     transition: {
       active: false,
@@ -253,16 +246,6 @@
   };
 
   function getActiveModel() {
-    const presetInfo = S6_ASTRO_PRESETS[state.s6Preset];
-    if (state.stage === 6 && presetInfo && presetInfo.massSolar) {
-      return {
-        presetId: presetInfo.id,
-        name: presetInfo.name,
-        massSolar: presetInfo.massSolar,
-        stellarMassSolar: state.massSolar,
-        distRs: lastGlInfo && Number.isFinite(lastGlInfo.distRs) ? lastGlInfo.distRs : 22.5,
-      };
-    }
     return {
       presetId: "custom_stellar",
       name: `${formatMass(state.massSolar)} M☉ Schwarzschild`,
@@ -274,52 +257,50 @@
 
   const STORIES = {
     1: {
-      eyebrow: "CHAPTER 01 / 07 · SPATIAL SCALE",
+      eyebrow: "CHAPTER 01 / 07 · GENESIS",
+      title: "GENESIS — From Stardust to a Black Hole",
+      subtitle: () =>
+        "Trace a massive star from a molecular cloud through fusion, core collapse, supernova outcomes, event-horizon formation, and regional aftermath.",
+    },
+    2: {
+      eyebrow: "CHAPTER 02 / 07 · SPATIAL SCALE",
       title: "Marble vs. Horizon",
       subtitle: () => {
         const rs = calcRsKm(state.massSolar).toFixed(2);
         return `A ${formatMass(state.massSolar)} M☉ Black Hole packs ${Math.round(state.massSolar * 333000).toLocaleString()} Earths into a ${rs} km horizon — Earth's own Schwarzschild radius is just 8.87 mm (objects shown not to mutual scale).`;
       },
     },
-    2: {
-      eyebrow: "CHAPTER 02 / 07 · ESCAPE & ORBITS",
+    3: {
+      eyebrow: "CHAPTER 03 / 07 · ESCAPE & ORBITS",
       title: "Escape Barrier & Orbital Mechanics",
       subtitle: () =>
         "Radially outward light can escape from outside the horizon. At or inside the horizon no signal can reach a distant observer.",
     },
-    3: {
-      eyebrow: "CHAPTER 03 / 07 · TIDAL GRAVITY",
+    4: {
+      eyebrow: "CHAPTER 04 / 07 · TIDAL GRAVITY",
       title: "Inverse-Square Field vs. Inverse-Cube Tides",
       subtitle: () =>
         "Tidal stretching Δa = 2GML/r³ (not field strength GM/r²) pulls a body apart. Open Experiments to halve radius or compare stellar vs. supermassive black holes.",
     },
-    4: {
-      eyebrow: "CHAPTER 04 / 07 · GENERAL RELATIVITY",
+    5: {
+      eyebrow: "CHAPTER 05 / 07 · GENERAL RELATIVITY",
       title: "When Two Clocks Disagree",
       subtitle: () =>
         "Stationary clocks outside Rₛ tick slower by √(1 − 1/q) relative to a distant Earth approximation, stretching light into gravitational redshift.",
     },
-    5: {
-      eyebrow: "CHAPTER 05 / 07 · RELATIVISTIC OPTICS",
+    6: {
+      eyebrow: "CHAPTER 06 / 07 · RELATIVISTIC OPTICS",
       title: "Anatomy & Light Bending",
       subtitle: () =>
-        state.s5.showEht
-          ? "Event Horizon Telescope M87* ring compared with numerically integrated RK4 Schwarzschild null geodesics."
-          : "Numerically integrated using RK4: photon paths bend around the 1.5 Rₛ Photon Sphere, casting a 2.598 Rₛ shadow.",
-    },
-    6: {
-      eyebrow: "CHAPTER 06 / 07 · INTERACTIVE 3D WEBGL",
-      title: "Schwarzschild, Sgr A*, Centaurus A & M87*",
-      subtitle: () => {
-        const m = getActiveModel();
-        return `Approximate 3D Schwarzschild geodesic ray-marching (${m.name}, ${formatMass(m.massSolar)} M☉) — procedural disk, Doppler beaming & jets.`;
-      },
+        "Numerically integrated using RK4: photon paths bend around the 1.5 Rₛ Photon Sphere, casting a 2.598 Rₛ shadow.",
     },
     7: {
-      eyebrow: "CHAPTER 07 / 07 · BEYOND NEWTON",
-      title: "Why Circular Orbits Fail Inside 3 Rₛ (ISCO)",
-      subtitle: () =>
-        "Compare Newtonian (k = 0) and Schwarzschild (k = 1) effective potentials at fixed angular momentum j², then apply a small radial perturbation.",
+      eyebrow: "CHAPTER 07 / 07 · INTERACTIVE 3D WEBGL",
+      title: "Interactive 3D Schwarzschild Horizon",
+      subtitle: () => {
+        const m = getActiveModel();
+        return `Drag to orbit and scroll to zoom around a 3D ray-marched Schwarzschild black hole (${formatMass(m.massSolar)} M☉).`;
+      },
     },
   };
 
@@ -344,15 +325,12 @@
   let currentDocTab = "proof";
   let supportsDisplayTransition;
 
-  // Cached Stage 6 HUD DOM refs (avoid 8x getElementById per frame)
+  // Cached Stage 7 HUD DOM refs
   const elValS6Zoom = document.getElementById("val-s6-zoom");
   const elS6HudModel = document.getElementById("s6-hud-model");
   const elS6HudDist = document.getElementById("s6-hud-dist");
-  const elS6HudTide = document.getElementById("s6-hud-tide");
-  const elS6HudG = document.getElementById("s6-hud-g");
   const elS6HudV = document.getElementById("s6-hud-v");
   const elS6HudTau = document.getElementById("s6-hud-tau");
-  const elS6HudFps = document.getElementById("s6-hud-fps");
   const elSliderZoom = document.getElementById("slider-s6-zoom");
   const elOrbitBtn = document.getElementById("s6-orbit");
   let lastHudUpdateMs = 0;
@@ -435,6 +413,9 @@
     if (stageRevealRaf) { cancelAnimationFrame(stageRevealRaf); stageRevealRaf = null; }
     if (stageFlash) stageFlash.classList.remove("curtain-in", "curtain-out");
     if (state.s1.focus) setStage1Focus(null);
+    if (window.GenesisController && window.GenesisController.setActive) {
+      window.GenesisController.setActive(false);
+    }
     state.welcomeOpen = true;
     document.body.classList.remove("page-ready");
     document.body.classList.add("welcome-active");
@@ -483,9 +464,6 @@
         cachedDockH = h;
         document.documentElement.style.setProperty("--dock-h", `${h}px`);
       }
-    }
-    if (state.stage === 7 && window.HorizonLab && window.HorizonLab.renderCh7Stage) {
-      requestAnimationFrame(() => window.HorizonLab.renderCh7Stage());
     }
   }
 
@@ -560,7 +538,7 @@
 
   async function syncCoreState() {
     if (!state.clockCurve.q.length) state.clockCurve = buildOfflineClockCurve();
-    const activeQ = state.stage === 3 ? state.s3.q : state.stage === 4 && state.s4.valid ? state.s4.q : 2.0;
+    const activeQ = state.stage === 4 ? state.s3.q : state.stage === 5 && state.s4.valid ? state.s4.q : 2.0;
     try {
       const { ok, data } = await fetchJson(`/api/state?mass_solar=${state.massSolar}&q=${activeQ}`);
       if (ok && data.clock_curve && data.clock_curve.q.length > 0) state.clockCurve = data.clock_curve;
@@ -676,20 +654,11 @@
 
   function syncS6ButtonsFromOpts() {
     if (!showcase3d) return;
-    const opts = showcase3d.getOpts();
-    [
-      ["s6-jets", opts.showJets],
-      ["s6-flares", opts.showFlares],
-      ["s6-disk", opts.showDisk],
-      ["s6-eht", opts.ehtMode],
-      ["s6-mw", opts.showGalaxy],
-    ].forEach(([id, val]) => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.classList.toggle("active", Boolean(val));
-        el.setAttribute("aria-pressed", String(Boolean(val)));
-      }
-    });
+    const cam = showcase3d.getCam();
+    if (elOrbitBtn) {
+      elOrbitBtn.classList.toggle("active", Boolean(cam.autoOrbit));
+      elOrbitBtn.setAttribute("aria-pressed", String(Boolean(cam.autoOrbit)));
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -892,7 +861,7 @@
       tag: "GENERAL RELATIVITY",
       title: "Curved Spacetime",
       desc: "In Einstein's theory, space and time are woven into one flexible 4D fabric. Massive objects curve this fabric — and objects moving through curved spacetime experience gravity.",
-      fact: "Visualized on Page 01 as a 3D Flamm's paraboloid funnel.",
+      fact: "Visualized in Chapter 02 (Scale) as a 3D Flamm's paraboloid funnel.",
     },
     singularity: {
       tag: "THEORETICAL PHYSICS",
@@ -1254,11 +1223,11 @@
     subEl.textContent = s.subtitle();
     annotateGlossaryTerms(titleEl);
     annotateGlossaryTerms(subEl);
-    if (state.stage === 1 && state.s1.focus) renderInspectPanel();
+    if (state.stage === 2 && state.s1.focus) renderInspectPanel();
   }
 
   // -------------------------------------------------------------------------
-  // Interactive Close-Up 3D Inspection Mode (Click Earth or Black Hole on Page 01)
+  // Interactive Close-Up 3D Inspection Mode (Click Earth or Black Hole on Chapter 02)
   // -------------------------------------------------------------------------
   function syncStage1BottomBar(animate = true) {
     const compareBar = document.getElementById("s1-bar-compare");
@@ -1266,7 +1235,7 @@
     const bhBar = document.getElementById("s1-bar-bh");
     if (!compareBar || !earthBar || !bhBar) return;
 
-    if (state.stage !== 1) {
+    if (state.stage !== 2) {
       compareBar.hidden = true;
       earthBar.hidden = true;
       bhBar.hidden = true;
@@ -1298,7 +1267,7 @@
   }
 
   function setStage1Focus(target) {
-    if (state.stage !== 1) target = null;
+    if (state.stage !== 2) target = null;
     const prev = state.s1.focus;
     state.s1.focus = target;
     state.s1.dragRotX = 0;
@@ -1529,31 +1498,15 @@
           "&Delta;&theta;<sub>&#9737;</sub> = 4GM<sub>&#9737;</sub> / (c&sup2;R<sub>&#9737;</sub>)",
           "1.7512 arcsec (8.49 &times; 10<sup>&minus;6</sup> rad)",
         ],
-        [
-          "<strong>Sagittarius A*</strong> EHT Ring (2022, ApJL 930)",
-          "4.297 &times; 10<sup>6</sup> M<sub>&#9737;</sub> @ 8,277 pc",
-          "51.8 &plusmn; 2.3 &mu;as",
-        ],
-        [
-          "<strong>M87*</strong> EHT Shadow Ring (2019, ApJL 875)",
-          "6.5 &times; 10<sup>9</sup> M<sub>&#9737;</sub> @ 16.8 Mpc",
-          "42.0 &plusmn; 3.0 &mu;as",
-        ],
       ]);
     }
 
     const elRealBhs = document.getElementById("proof-real-bhs");
     if (elRealBhs) {
       const realCompare = [
-        [`<strong>Active Model</strong> (${activeModel.name} &middot; ${massStr} M<sub>&#9737;</sub>)`, activeMassSolar],
-        ["<strong>Gaia BH1</strong> &middot; 9.62 &plusmn; 0.18 M<sub>&#9737;</sub> (El-Badry 2023)", 9.62],
-        ["<strong>Cygnus X-1</strong> &middot; 21.2 &plusmn; 2.2 M<sub>&#9737;</sub> (Miller-Jones 2021)", 21.2],
-        ["<strong>Gaia BH3</strong> &middot; 32.70 &plusmn; 0.82 M<sub>&#9737;</sub> (Panuzzo 2024)", 32.7],
-        ["<strong>GW150914</strong> &middot; 62 &plusmn; 4 M<sub>&#9737;</sub> (Abbott / LIGO 2016)", 62.0],
-        ["<strong>Sagittarius A*</strong> &middot; 4.297 &times; 10<sup>6</sup> M<sub>&#9737;</sub> (GRAVITY / EHT)", 4.297e6],
-        ["<strong>Centaurus A</strong> &middot; 5.5 &times; 10<sup>7</sup> M<sub>&#9737;</sub> (Janssen / EHT 2021)", 5.5e7],
-        ["<strong>M87*</strong> &middot; 6.5 &times; 10<sup>9</sup> M<sub>&#9737;</sub> (EHT Collab. 2019)", 6.5e9],
-        ["<strong>Holm 15A*</strong> &middot; 4.0 &times; 10<sup>10</sup> M<sub>&#9737;</sub> (Mehrgan 2019)", 4.0e10],
+        [`<strong>Active Model</strong> (${massStr} M<sub>&#9737;</sub>)`, activeMassSolar],
+        ["<strong>Heavy Stellar BH</strong> &middot; 50 M<sub>&#9737;</sub>", 50.0],
+        ["<strong>Sagittarius A*</strong> &middot; 4.297 &times; 10<sup>6</sup> M<sub>&#9737;</sub> (Milky Way Center)", 4.297e6],
       ];
       elRealBhs.innerHTML = calcRowsHtml(
         realCompare.map(([lbl, mSol]) => {
@@ -1608,7 +1561,7 @@
 
   function applyStageNow(clamped, snap3D = true) {
     clearStaleGlossaryTip();
-    if (clamped !== 1 && state.s1.focus) {
+    if (clamped !== 2 && state.s1.focus) {
       setStage1Focus(null);
     }
 
@@ -1617,8 +1570,8 @@
     pendingStageTarget = clamped;
 
     if (showcase3d) {
-      showcase3d.setActive(clamped === 6, snap3D);
-      if (clamped !== 6 && !state.welcomeOpen) {
+      showcase3d.setActive(clamped === 7, snap3D);
+      if (clamped !== 7 && !state.welcomeOpen) {
         const targets = compute3DTargetsForStage(clamped, performance.now() / 1000);
         showcase3d.setComposedTargets(targets, width, height, snap3D);
       }
@@ -1636,19 +1589,22 @@
       panel.hidden = !active;
       panel.classList.remove("stage-in-fwd", "stage-in-bwd");
     });
-    if (clamped === 1) syncStage1BottomBar(false);
+    if (clamped === 2) syncStage1BottomBar(false);
 
-    const hide2D = clamped === 6 || clamped === 7;
+    const hide2D = clamped === 1 || clamped === 7;
     canvas.hidden = hide2D;
     if (hide2D) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    s6Hud.hidden = clamped !== 6;
+    s6Hud.hidden = clamped !== 7;
+    if (window.GenesisController && window.GenesisController.setActive) {
+      window.GenesisController.setActive(clamped === 1 && !state.welcomeOpen);
+    }
 
     updateStoryHeader();
     if (physicsModal && physicsModal.open) updateDossierProofs();
     syncAllSliders();
     requestAnimationFrame(measureLayoutBounds);
 
-    if (clamped === 4) syncStage4API(false);
+    if (clamped === 5) syncStage4API(false);
     scheduleSyncCoreState(80);
     if (window.HorizonLab && window.HorizonLab.onStageChange) {
       window.HorizonLab.onStageChange(clamped);
@@ -1708,7 +1664,7 @@
       state.s1.massWave = 0.0;
       state.s1.massWaveDir = deltaLog >= 0 ? 1 : -1;
       state.s1.massWaveAmp = Math.min(1.0, Math.max(state.s1.massWaveAmp * 0.6, Math.abs(deltaLog) * 2.1 + 0.24));
-      if (!state.welcomeOpen && state.stage === 1 && Math.abs(deltaLog) > 0.16 && showcase3d) {
+      if (!state.welcomeOpen && state.stage === 2 && Math.abs(deltaLog) > 0.16 && showcase3d) {
         showcase3d.triggerWarp(Math.max(-0.45, Math.min(0.45, deltaLog * 0.45)));
       }
     } else if (reducedMotion) {
@@ -1735,7 +1691,7 @@
     updateStoryHeader();
     if (physicsModal && physicsModal.open) updateDossierProofs();
     scheduleSyncCoreState(110);
-    if (state.stage === 4) syncStage4API(true);
+    if (state.stage === 5) syncStage4API(true);
     if (window.HorizonLab && window.HorizonLab.onModelChange) window.HorizonLab.onModelChange();
   }
 
@@ -1874,9 +1830,9 @@
     }
     btnFullscreen.addEventListener("click", toggleFullscreen);
 
-    // Click & Hover Interactive 3D Inspection on Main Page (Stage 01) + Photon Fire on Stage 05
+    // Click & Hover Interactive 3D Inspection on Scale (Stage 02) + Photon Fire on Anatomy (Stage 06)
     function hitTestStage1(clientX, clientY) {
-      if (state.welcomeOpen || state.stage !== 1 || !lastGlInfo) return null;
+      if (state.welcomeOpen || state.stage !== 2 || !lastGlInfo) return null;
       const es = lastGlInfo.earthScreen;
       const bs = lastGlInfo.bhScreen;
       if (es && es.alpha > 0.25) {
@@ -1893,7 +1849,7 @@
     document.getElementById("btn-inspect-close").addEventListener("click", () => setStage1Focus(null));
 
     glCanvas.addEventListener("pointerdown", (e) => {
-      if (state.welcomeOpen || state.stage !== 1) return;
+      if (state.welcomeOpen || state.stage !== 2) return;
       state.s1.dragging = true;
       state.s1.dragMoved = false;
       state.s1.lastPtrX = e.clientX;
@@ -1901,7 +1857,7 @@
     });
 
     window.addEventListener("pointermove", (e) => {
-      if (state.welcomeOpen || state.stage !== 1) {
+      if (state.welcomeOpen || state.stage !== 2) {
         if (state.s1.hover) {
           state.s1.hover = null;
           glCanvas.classList.remove("can-inspect");
@@ -1933,7 +1889,7 @@
 
     glCanvas.addEventListener("click", (e) => {
       if (state.welcomeOpen) return;
-      if (state.stage === 1) {
+      if (state.stage === 2) {
         if (state.s1.dragMoved) {
           state.s1.dragMoved = false;
           return;
@@ -1946,7 +1902,7 @@
         }
         return;
       }
-      if (state.stage === 5) {
+      if (state.stage === 6) {
         state.s5.showRays = true;
         state.s5.rayPulseT = 0;
         const b = document.getElementById("s5-btn-rays");
@@ -1961,7 +1917,7 @@
       enterExhibition(1);
       setTimeout(() => window.HorizonLab?.startPresentation?.(), 180);
     });
-    document.getElementById("btn-welcome-3d")?.addEventListener("click", () => enterExhibition(6));
+    document.getElementById("btn-welcome-3d")?.addEventListener("click", () => enterExhibition(7));
     document.getElementById("btn-welcome-physics")?.addEventListener("click", () => openPhysicsModal("proof"));
     document.getElementById("btn-welcome-top-physics")?.addEventListener("click", () => openPhysicsModal("proof"));
     document.querySelectorAll("[data-welcome-stage]").forEach((btn) => {
@@ -2097,41 +2053,9 @@
 
     function renderResearchCatalog(data) {
       const spotEl = document.getElementById("research-spotlight");
-      if (spotEl && data.spotlight) {
-        const sp = data.spotlight;
-        const metricsHtml = (sp.metrics || [])
-          .map(([k, v]) => `<div class="doc-metric-cell"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`)
-          .join("");
-        const linksHtml = (sp.links || [])
-          .map(
-            (l) =>
-              `<a class="doc-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)}</a>`
-          )
-          .join("");
-        spotEl.hidden = false;
-        spotEl.innerHTML =
-          `<div class="doc-section-label mono">${escapeHtml(sp.eyebrow)}</div>` +
-          `<h2 class="doc-h2">${escapeHtml(sp.title)}</h2>` +
-          `<p class="doc-lead">${escapeHtml(sp.summary)}</p>` +
-          `<figure class="doc-feature-figure">` +
-          `<img src="${sp.image_url}" alt="NASA James Webb Space Telescope 2025 concept of Sagittarius A* magnetic reconnection flares" loading="lazy">` +
-          `<figcaption>${escapeHtml(sp.credit)}</figcaption>` +
-          `</figure>` +
-          `<div class="doc-metrics-bar">${metricsHtml}</div>` +
-          `<div class="doc-action-row">` +
-          `<div class="doc-link-group">${linksHtml}</div>` +
-          `<button type="button" class="doc-btn-solid" id="btn-launch-jwst3d">Launch JWST Sgr A* 3D &rarr;</button>` +
-          `</div>`;
-        const launchBtn = spotEl.querySelector("#btn-launch-jwst3d");
-        if (launchBtn) {
-          launchBtn.addEventListener("click", () => {
-            closePhysicsModal(() => {
-              if (state.welcomeOpen) enterExhibition(6);
-              else setStage(6);
-              selectStage6Preset("jwst");
-            });
-          });
-        }
+      if (spotEl) {
+        spotEl.hidden = true;
+        spotEl.innerHTML = "";
       }
 
       const benchEl = document.getElementById("research-benchmarks");
@@ -2182,19 +2106,13 @@
             closePhysicsModal(() => {
               if (b.sim_action.type === "mass") {
                 setMass(b.sim_action.mass_solar);
-                const targetSt = b.sim_action.stage || 1;
+                const targetSt = b.sim_action.stage || 2;
                 if (state.welcomeOpen) enterExhibition(targetSt);
                 else setStage(targetSt);
               } else if (b.sim_action.type === "preset3d") {
-                if (state.welcomeOpen) enterExhibition(6);
-                else setStage(6);
-                selectStage6Preset(b.sim_action.preset);
-              } else if (b.sim_action.type === "eht") {
-                state.s5.showEht = true;
-                const ehtBtn = document.getElementById("s5-btn-eht");
-                if (ehtBtn) { ehtBtn.classList.add("active"); ehtBtn.setAttribute("aria-pressed", "true"); }
-                if (state.welcomeOpen) enterExhibition(5);
-                else setStage(5);
+                if (state.welcomeOpen) enterExhibition(7);
+                else setStage(7);
+                selectStage6Preset("schwarzschild");
               } else if (b.sim_action.stage) {
                 if (state.welcomeOpen) enterExhibition(b.sim_action.stage);
                 else setStage(b.sim_action.stage);
@@ -2342,17 +2260,9 @@
     document.getElementById("s1-earth-to-bh").addEventListener("click", () => setStage1Focus("bh"));
 
     document.getElementById("s1-bh-back").addEventListener("click", () => setStage1Focus(null));
-    document.getElementById("s1-bh-flares").addEventListener("click", () => {
-      state.s1.bhFlares = !state.s1.bhFlares;
-      renderInspectPanel();
-    });
-    document.getElementById("s1-bh-jets").addEventListener("click", () => {
-      state.s1.bhJets = !state.s1.bhJets;
-      renderInspectPanel();
-    });
     document.getElementById("s1-bh-to-3d").addEventListener("click", () => {
       setStage1Focus(null);
-      setStage(6);
+      setStage(7);
     });
 
     // Stage 2
@@ -2496,9 +2406,10 @@
       updatePlayPauseLabel();
     });
 
-    // Stage 5
+    // Stage 6 (Anatomy)
     const bindToggle = (id, prop, after) => {
       const el = document.getElementById(id);
+      if (!el) return;
       el.addEventListener("click", () => {
         state.s5[prop] = !state.s5[prop];
         el.classList.toggle("active", state.s5[prop]);
@@ -2506,32 +2417,30 @@
         if (after) after();
       });
     };
-    bindToggle("s5-btn-disk", "showDisk");
     bindToggle("s5-btn-rays", "showRays");
-    bindToggle("s5-btn-jets", "showJets");
     bindToggle("s5-btn-labels", "showLabels");
-    bindToggle("s5-btn-eht", "showEht", updateStoryHeader);
 
-    document.getElementById("s5-fire-rays").addEventListener("click", () => {
+    document.getElementById("s5-fire-rays")?.addEventListener("click", () => {
       state.s5.showRays = true;
       const b = document.getElementById("s5-btn-rays");
-      b.classList.add("active");
-      b.setAttribute("aria-pressed", "true");
+      if (b) {
+        b.classList.add("active");
+        b.setAttribute("aria-pressed", "true");
+      }
       state.s5.rayPulseT = 0;
     });
-    document.getElementById("s5-toggle-spin").addEventListener("click", (e) => {
+    document.getElementById("s5-toggle-spin")?.addEventListener("click", (e) => {
       state.s5.spinning = !state.s5.spinning;
       e.target.textContent = state.s5.spinning ? "Pause" : "Resume";
     });
 
-    // Stage 6
+    // Stage 7 (3D Horizon)
     function selectStage6Preset(presetName) {
-      if (S6_ASTRO_PRESETS[presetName]) {
-        state.s6Preset = presetName;
-      }
-      document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("active", b.dataset.cam === presetName));
+      const safePreset = presetName === "dive" || presetName === "top" ? presetName : "schwarzschild";
+      state.s6Preset = safePreset;
+      document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("active", b.dataset.cam === safePreset));
       if (showcase3d) {
-        showcase3d.setPreset(presetName);
+        showcase3d.setPreset(safePreset);
         syncS6ButtonsFromOpts();
       }
       updateStoryHeader();
@@ -2541,7 +2450,7 @@
     window._ehSelectStage6Preset = selectStage6Preset;
 
     const sliderZoom = document.getElementById("slider-s6-zoom");
-    sliderZoom.addEventListener("input", () => {
+    sliderZoom?.addEventListener("input", () => {
       syncSliderVisual(sliderZoom);
       if (showcase3d) showcase3d.setDistance(sliderZoom.value);
     });
@@ -2561,23 +2470,7 @@
         else showcase3d.setOption(key, next);
       });
     };
-    bindS6Toggle("s6-disk", "showDisk");
-    bindS6Toggle("s6-flares", "showFlares");
-    bindS6Toggle("s6-mw", "showGalaxy");
-    bindS6Toggle("s6-jets", "showJets");
-    bindS6Toggle("s6-eht", "ehtMode");
     bindS6Toggle("s6-orbit", "autoOrbit");
-
-    const s6Ultra = document.getElementById("s6-ultra");
-    if (s6Ultra) {
-      s6Ultra.addEventListener("click", () => {
-        if (!showcase3d) return;
-        const next = !s6Ultra.classList.contains("active");
-        s6Ultra.classList.toggle("active", next);
-        s6Ultra.setAttribute("aria-pressed", String(next));
-        showcase3d.setOption("quality", next ? "ultra" : "auto");
-      });
-    }
 
     window.addEventListener("resize", resizeCanvas);
   }
@@ -2621,6 +2514,17 @@
     }
 
     if (stageNum === 1) {
+      if (window.GenesisController && window.GenesisController.getWebGLTargets) {
+        return window.GenesisController.getWebGLTargets(width, height, time);
+      }
+      return {
+        earth: null,
+        bh: { cx: r.x + r.w * 0.5, cy: r.y + r.h * 0.5, shadowPx: 18, alpha: 0.0, pitch: 0.14, yaw: 0, tiltZ: 0, showDisk: false, showJets: false, ehtMode: false, centaurus: false },
+        bh2: null,
+      };
+    }
+
+    if (stageNum === 2) {
       // Interactive Close-Up Inspection: Zoom into Earth OR Black Hole!
       if (state.s1.focus === "earth") {
         const focusX = width * 0.36;
@@ -2691,7 +2595,7 @@
       };
     }
 
-    if (stageNum === 2) {
+    if (stageNum === 3) {
       const laneW = r.w / 3;
       const c1 = r.x + laneW * 0.5;
       const c2 = r.x + laneW * 1.5;
@@ -2707,7 +2611,7 @@
       };
     }
 
-    if (stageNum === 3) {
+    if (stageNum === 4) {
       const halfW = r.w / 2;
       const eCx = r.x + halfW * 0.5;
       const bhCx = r.x + halfW * 1.5;
@@ -2726,7 +2630,7 @@
       };
     }
 
-    if (stageNum === 4) {
+    if (stageNum === 5) {
       const clockR = Math.min(r.w * 0.095, r.h * 0.165, 70);
       const clockY = r.y + 26 + clockR;
       const leftX = r.x + r.w * 0.28;
@@ -2742,19 +2646,7 @@
       };
     }
 
-    if (stageNum === 7) {
-      return {
-        earth: null,
-        bh: {
-          cx: r.x + r.w * 0.5, cy: r.y + r.h * 0.5, shadowPx: Math.min(r.w, r.h) * 0.14, alpha: 0.22,
-          pitch: 0.22, yaw: time * 0.08, tiltZ: -0.14,
-          showDisk: true, showJets: false, ehtMode: false, centaurus: false,
-        },
-        bh2: null,
-      };
-    }
-
-    // Stage 5 — Centered Relativistic Anatomy
+    // Stage 6 — Centered Relativistic Anatomy
     const cx = r.x + r.w * 0.5;
     const cy = r.y + r.h * 0.50;
     const shadowR = Math.min(r.w, r.h) * 0.155;
@@ -4107,11 +3999,11 @@
   }
 
   function renderStage2D(stageNum, time, glInfo) {
-    if (stageNum === 1) renderStage1(time, glInfo);
-    else if (stageNum === 2) renderStage2(time);
-    else if (stageNum === 3) renderStage3(time, glInfo);
-    else if (stageNum === 4) renderStage4(time, glInfo);
-    else if (stageNum === 5) renderStage5(time, glInfo);
+    if (stageNum === 2) renderStage1(time, glInfo);
+    else if (stageNum === 3) renderStage2(time);
+    else if (stageNum === 4) renderStage3(time, glInfo);
+    else if (stageNum === 5) renderStage4(time, glInfo);
+    else if (stageNum === 6) renderStage5(time, glInfo);
   }
 
   // -------------------------------------------------------------------------
@@ -4170,15 +4062,15 @@
         }
       }
     }
-    if (state.stage === 2) updateStage2(dt);
-    if (state.stage === 3) updateStage3(dt);
-    if (state.stage === 4) updateStage4(dt);
-    if (state.stage === 5) updateStage5(dt);
+    if (state.stage === 3) updateStage2(dt);
+    if (state.stage === 4) updateStage3(dt);
+    if (state.stage === 5) updateStage4(dt);
+    if (state.stage === 6) updateStage5(dt);
     if (window.HorizonLab && window.HorizonLab.tick) window.HorizonLab.tick(dt);
 
     let glInfo = null;
     if (showcase3d) {
-      if (state.welcomeOpen || state.stage !== 6) {
+      if (state.welcomeOpen || state.stage !== 7) {
         const targets = compute3DTargetsForStage(state.stage, t);
         showcase3d.setComposedTargets(targets, width, height);
       }
@@ -4202,7 +4094,7 @@
       return;
     }
 
-    if (state.stage === 6) {
+    if (state.stage === 7) {
       if (glInfo && Number.isFinite(glInfo.distRs) && now - lastHudUpdateMs >= 100) {
         lastHudUpdateMs = now;
         const activeModel = getActiveModel();
@@ -4210,21 +4102,14 @@
         const rsKm = calcRsKm(mSol);
         const distRs = glInfo.distRs;
         const distKm = distRs * rsKm;
-        const rM = distKm * 1000;
-        const mKg = mSol * M_SUN;
-        const gHere = (G * mKg) / (rM * rM) / G_EARTH_STD;
-        const tideHere = (((2 * G * mKg) / (rM * rM * rM)) * 2.0) / G_EARTH_STD;
         const vPctC = Math.sqrt(1.0 / distRs) * 100;
         const clock60 = 60.0 * Math.sqrt(Math.max(0, 1.0 - 1.0 / distRs));
 
         if (elValS6Zoom) elValS6Zoom.textContent = `${distRs.toFixed(1)} Rₛ`;
-        if (elS6HudModel) elS6HudModel.textContent = `${activeModel.name}`;
+        if (elS6HudModel) elS6HudModel.textContent = `${formatMass(mSol)} M☉`;
         if (elS6HudDist) elS6HudDist.textContent = `${distRs.toFixed(1)} Rₛ · ${formatPhysicalDist(distKm)}`;
-        if (elS6HudTide) elS6HudTide.textContent = `${formatCompact(tideHere, " g")}`;
-        if (elS6HudG) elS6HudG.textContent = `${formatCompact(gHere, " g")}`;
         if (elS6HudV) elS6HudV.textContent = `${vPctC.toFixed(1)}% c`;
         if (elS6HudTau) elS6HudTau.textContent = `${clock60.toFixed(2)} s`;
-        if (elS6HudFps) elS6HudFps.textContent = `${glInfo.fps} FPS`;
         if (elSliderZoom && document.activeElement !== elSliderZoom) {
           elSliderZoom.value = glInfo.distRs.toFixed(1);
           syncSliderVisual(elSliderZoom);
@@ -4244,7 +4129,10 @@
       return;
     }
 
-    if (state.stage === 7) {
+    if (state.stage === 1) {
+      if (window.GenesisController && window.GenesisController.tick) {
+        window.GenesisController.tick(dt);
+      }
       if (!canvas.hidden) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         canvas.hidden = true;

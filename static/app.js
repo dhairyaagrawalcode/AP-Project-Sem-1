@@ -1804,7 +1804,7 @@
       state.s2.speedKmS < 100
         ? `${state.s2.speedKmS.toFixed(1)} km/s`
         : `${Math.round(state.s2.speedKmS).toLocaleString()} km/s`;
-    const pctTxt = pct < 0.1 ? `${pct.toFixed(3)}% c` : `${pct.toFixed(1)}% c`;
+    const pctTxt = pct < 0.1 ? `${pct.toFixed(3)}% c` : `${pct.toFixed(2)}% c`;
     document.getElementById("val-speed").textContent = `${speedTxt} (${pctTxt})`;
 
     document.querySelectorAll("[data-speed]").forEach((btn) => {

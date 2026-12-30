@@ -3887,11 +3887,13 @@
 
     if (state.s5.showRays && state.rays.length > 0) {
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
-      ctx.setLineDash([3, 6]);
-      ctx.lineWidth = 1;
+      // Subtle dashed Photon Sphere marker (1.5 R_s)
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.setLineDash([4, 6]);
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.arc(cx, cy, shadowR * 1.48, 0, Math.PI * 2);
       ctx.stroke();
@@ -3900,18 +3902,32 @@
       state.rays.forEach((ray) => {
         const pts = ray.points;
         if (!pts || pts.length < 2) return;
-        let stroke = "rgba(186, 230, 253, 0.30)";
-        let dot = "#ffffff";
+
+        // Clean subtle white trajectory lines + softly glowing colored photon particles
+        let pulseColor = "#38bdf8";                    // Soft Sky Cyan — Deflected
+        let tailColor = "rgba(56, 189, 248, 0.68)";
+        let glowColor = "rgba(56, 189, 248, 0.55)";
+        let trackColor = "rgba(255, 255, 255, 0.22)";
+        let trackWidth = 1.05;
+
         if (ray.outcome === "captured") {
-          stroke = "rgba(251, 113, 133, 0.36)";
-          dot = "#fecdd3";
+          pulseColor = "#fb7185";                      // Soft Coral-Rose — Captured (< 2.598 Rs)
+          tailColor = "rgba(251, 113, 133, 0.72)";
+          glowColor = "rgba(251, 113, 133, 0.58)";
+          trackColor = "rgba(255, 255, 255, 0.24)";
+          trackWidth = 1.1;
         } else if (ray.outcome === "photon_loop") {
-          stroke = "rgba(255, 255, 255, 0.72)";
-          dot = "#ffffff";
+          pulseColor = "#fbbf24";                      // Warm Gold — Photon Ring (1.5 Rs)
+          tailColor = "rgba(251, 191, 36, 0.76)";
+          glowColor = "rgba(251, 191, 36, 0.62)";
+          trackColor = "rgba(255, 255, 255, 0.38)";
+          trackWidth = 1.35;
         }
 
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = ray.outcome === "photon_loop" ? 1.6 : 1.0;
+        // Subtle white trajectory curve
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = trackColor;
+        ctx.lineWidth = trackWidth;
         ctx.beginPath();
         for (let i = 0; i < pts.length; i++) {
           const sx = cx + pts[i][0] * shadowR;
@@ -3921,10 +3937,14 @@
         }
         ctx.stroke();
 
+        // Colored photon particle + gentle tail traveling along the white ray
         const idx = Math.min(pts.length - 1, Math.floor(state.s5.rayPulseT * pts.length));
         const tailStart = Math.max(0, idx - 12);
-        ctx.strokeStyle = dot;
-        ctx.lineWidth = ray.outcome === "photon_loop" ? 2.4 : 1.8;
+        ctx.save();
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = 7;
+        ctx.strokeStyle = tailColor;
+        ctx.lineWidth = ray.outcome === "photon_loop" ? 2.6 : 2.2;
         ctx.beginPath();
         for (let j = tailStart; j <= idx; j++) {
           const tx = cx + pts[j][0] * shadowR;
@@ -3934,13 +3954,57 @@
         }
         ctx.stroke();
 
+        // Colored photon particle head with subtle contrast ring
         const px = cx + pts[idx][0] * shadowR;
         const py = cy - pts[idx][1] * shadowR;
-        ctx.fillStyle = dot;
+        const headR = ray.outcome === "photon_loop" ? 4.4 : 3.8;
+        ctx.fillStyle = pulseColor;
         ctx.beginPath();
-        ctx.arc(px, py, ray.outcome === "photon_loop" ? 3.4 : 2.3, 0, Math.PI * 2);
+        ctx.arc(px, py, headR, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(8, 10, 16, 0.55)";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+        ctx.restore();
       });
+
+      // Clean compact bottom-center color key pill matching the colored photon particles
+      const legendItems = [
+        { color: "#38bdf8", label: "Deflected" },
+        { color: "#fbbf24", label: "Photon Ring (1.5 Rₛ)" },
+        { color: "#fb7185", label: "Captured (< 2.598 Rₛ)" },
+      ];
+      ctx.font = '600 10.5px "SF Mono", ui-monospace, monospace';
+      const gap = 18;
+      let totalW = 24;
+      const widths = legendItems.map((it) => ctx.measureText(it.label).width + 16);
+      widths.forEach((wItem, k) => { totalW += wItem + (k < widths.length - 1 ? gap : 0); });
+      const lx0 = width * 0.5 - totalW * 0.5;
+      const ly0 = r.y + r.h - 32;
+      ctx.fillStyle = "rgba(8, 10, 16, 0.80)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(lx0, ly0, totalW, 26, 13);
+      ctx.fill();
+      ctx.stroke();
+
+      let curX = lx0 + 14;
+      const midY = ly0 + 13;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      legendItems.forEach((it, k) => {
+        ctx.fillStyle = it.color;
+        ctx.beginPath();
+        ctx.arc(curX + 4, midY, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
+        ctx.fillText(it.label, curX + 13, midY + 0.5);
+        curX += widths[k] + gap;
+      });
+      ctx.textBaseline = "alphabetic";
       ctx.restore();
     }
 
